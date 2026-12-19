@@ -222,7 +222,6 @@ internal static class AppServices
             sp.GetRequiredService<Func<string, ExmodEditorViewModel>>(),
             sp.GetRequiredService<IActivityLog>(),
             sp.GetRequiredService<HttpClient>(),
-            sp.GetRequiredService<IPendingDownloadStore>(),
             sp.GetRequiredService<IModVersionComparer>(),
             sp.GetRequiredService<DownloadsViewModel>(),
             sp.GetRequiredService<NexusCatalogViewModel>,

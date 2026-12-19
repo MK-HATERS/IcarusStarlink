@@ -1,27 +1,14 @@
-using System.Collections.ObjectModel;
 using System.IO;
-using System.Net.Http;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using IcarusStarlink.App.Messages;
 using IcarusStarlink.App.Services;
-using IcarusStarlink.App.Utilities;
 using IcarusStarlink.App.Views;
-using IcarusStarlink.Catalog;
-using IcarusStarlink.Catalog.Daedalus;
-using IcarusStarlink.Catalog.GitHub;
-using IcarusStarlink.Catalog.Jimk72;
 using IcarusStarlink.Catalog.Nexus;
 using IcarusStarlink.Core.Activity;
-using IcarusStarlink.Core.Catalog;
-using IcarusStarlink.Core.Library;
 using IcarusStarlink.Core.Nexus;
 using IcarusStarlink.Core.Secrets;
-using IcarusStarlink.Core.Settings;
-using IcarusStarlink.Core.Ue4ss;
 using IcarusStarlink.PakIO.Container;
-using IcarusStarlink.PakIO.Import;
 
 namespace IcarusStarlink.App.ViewModels;
 

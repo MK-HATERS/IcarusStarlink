@@ -1,5 +1,3 @@
-using System.Net.Http.Json;
-
 namespace IcarusStarlink.Catalog.GitHub;
 
 /// <summary>

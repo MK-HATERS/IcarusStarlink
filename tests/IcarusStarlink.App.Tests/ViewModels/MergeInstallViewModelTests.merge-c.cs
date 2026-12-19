@@ -1,6 +1,5 @@
 using System.IO;
 using IcarusStarlink.Catalog;
-using IcarusStarlink.Core.Library;
 using IcarusStarlink.Core.Patches;
 using IcarusStarlink.Core.Profiles;
 using IcarusStarlink.PakIO.Container;

@@ -5,7 +5,6 @@ using IcarusStarlink.App.Views;
 using IcarusStarlink.Core.Activity;
 using IcarusStarlink.Core.Settings;
 using IcarusStarlink.Core.Ue4ss;
-using IcarusStarlink.PakIO.Install;
 
 namespace IcarusStarlink.App.Services;
 

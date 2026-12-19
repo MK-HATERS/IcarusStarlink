@@ -1,5 +1,3 @@
-using System.Net.Http;
-
 namespace IcarusStarlink.Core.IO;
 
 /// <summary>How far a download has got: bytes written so far, and the whole size when the server said (Content-Length).</summary>

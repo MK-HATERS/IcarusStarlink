@@ -1,6 +1,5 @@
 using System.IO;
 using System.IO.Compression;
-using IcarusStarlink.App.ViewModels;
 using IcarusStarlink.Catalog.Nexus;
 using IcarusStarlink.Core.Nexus;
 using IcarusStarlink.Core.Ue4ss;

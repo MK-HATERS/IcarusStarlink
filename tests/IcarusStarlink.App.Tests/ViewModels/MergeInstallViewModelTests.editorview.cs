@@ -1,5 +1,3 @@
-using IcarusStarlink.App.ViewModels;
-
 namespace IcarusStarlink.App.Tests.ViewModels;
 
 /// <summary>The queue as the Editor page reads it, and its "Move my mod last".</summary>

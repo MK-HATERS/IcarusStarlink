@@ -1,4 +1,3 @@
-using IcarusStarlink.PakIO;
 using IcarusStarlink.PakIO.Install;
 
 namespace IcarusStarlink.PakIO.Tests;

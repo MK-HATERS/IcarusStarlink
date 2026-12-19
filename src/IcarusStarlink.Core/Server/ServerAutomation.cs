@@ -345,7 +345,7 @@ public sealed class ServerAutomation
         var lines = new List<string>();
         if (profile.DailyRestartEnabled)
         {
-            if (!TryParseDailyTime(profile.DailyRestartTime, out var time))
+            if (!TryParseDailyTime(profile.DailyRestartTime, out _))
             {
                 lines.Add($"Daily restart is on, but '{profile.DailyRestartTime}' isn't a time. Use 24-hour HH:mm, like 05:00.");
             }

@@ -1,6 +1,5 @@
 using System.IO;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 using IcarusStarlink.App.Views;
 using IcarusStarlink.PakIO.Exmod;
 

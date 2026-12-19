@@ -1,6 +1,5 @@
 using System.IO;
 using IcarusStarlink.App.Services;
-using IcarusStarlink.App.ViewModels;
 using IcarusStarlink.Core.Server;
 
 namespace IcarusStarlink.App.Tests.ViewModels;

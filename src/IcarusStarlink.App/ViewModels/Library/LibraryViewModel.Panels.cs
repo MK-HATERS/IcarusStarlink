@@ -3,9 +3,6 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IcarusStarlink.App.Utilities;
-using IcarusStarlink.Core.Activity;
-using IcarusStarlink.Catalog.Nexus;
-using IcarusStarlink.Core.Secrets;
 
 namespace IcarusStarlink.App.ViewModels;
 

@@ -1,5 +1,4 @@
 using IcarusStarlink.Core.Ue4ss;
-using Xunit;
 
 namespace IcarusStarlink.Core.Tests.Ue4ss;
 

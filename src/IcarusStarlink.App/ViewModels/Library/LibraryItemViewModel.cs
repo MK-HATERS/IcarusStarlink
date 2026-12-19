@@ -1,21 +1,15 @@
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Net.Http;
-using System.Windows;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using IcarusStarlink.App.Utilities;
 using IcarusStarlink.Catalog;
 using IcarusStarlink.Catalog.Nexus;
 using IcarusStarlink.Core.Library;
-using IcarusStarlink.Core.Nexus;
 using IcarusStarlink.Core.Secrets;
 using IcarusStarlink.Core.Settings;
 using IcarusStarlink.PakIO.Assets;
-using IcarusStarlink.PakIO.Container;
 using IcarusStarlink.PakIO.Exmod;
 using IcarusStarlink.PakIO.Pak;
 

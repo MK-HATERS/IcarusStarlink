@@ -2371,7 +2371,7 @@ public sealed partial class LibraryViewModelTests
                 SettingsService, UnrealPakService, TextureDecoder, StaticMeshDecoder, SkeletalMeshDecoder, SoundDecoder,
                 MaterialDecoder, OpaquePakAssetPreviewService, NexusApiClient, CredentialStore,
                 _ => throw new NotSupportedException("Not exercised by these tests — no test opens the EXMOD editor."),
-                ActivityLog, DownloadHttpClient, PendingDownloadStore, ModVersionComparer, downloads,
+                ActivityLog, DownloadHttpClient, ModVersionComparer, downloads,
                 () => throw new NotSupportedException("Not exercised by these tests — no test searches Nexus."),
                 ActiveDownloadsTracker,
                 () => throw new NotSupportedException("Not exercised by these tests — no test adds to the merge queue."),

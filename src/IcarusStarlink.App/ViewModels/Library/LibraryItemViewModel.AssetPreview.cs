@@ -4,7 +4,6 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using IcarusStarlink.PakIO.Assets;
-using IcarusStarlink.PakIO.Pak;
 using IcarusStarlink.PakIO.Safety;
 
 namespace IcarusStarlink.App.ViewModels;

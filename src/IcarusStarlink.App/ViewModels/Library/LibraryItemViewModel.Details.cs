@@ -1,7 +1,6 @@
 using System.IO;
 using System.Net.Http;
 using CommunityToolkit.Mvvm.Input;
-using IcarusStarlink.Catalog.Nexus;
 using IcarusStarlink.Core.Nexus;
 using IcarusStarlink.Core.Secrets;
 using IcarusStarlink.PakIO.Container;

@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Windows.Controls;
 using IcarusStarlink.App.ViewModels;
 

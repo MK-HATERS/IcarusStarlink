@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text;
 using CommunityToolkit.Mvvm.Input;
 using IcarusStarlink.Core.Ue4ss;
 using IcarusStarlink.PakIO.Install;

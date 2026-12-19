@@ -417,7 +417,7 @@ public sealed partial class LocalServerViewModel
 
     private DedicatedServerProfile? BuildProfileFromForm(DedicatedServerProfile current, bool strict)
     {
-        string? error = null;
+        string? error;
         if (!TryParsePort(PortText, out var port))
         {
             error = "Game port must be a number from 1 to 65535.";

@@ -1,7 +1,6 @@
 using System.IO;
 using CommunityToolkit.Mvvm.Messaging;
 using IcarusStarlink.App.Messages;
-using IcarusStarlink.App.ViewModels;
 using IcarusStarlink.Catalog.Nexus;
 using IcarusStarlink.Core.Ue4ss;
 

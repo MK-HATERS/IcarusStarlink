@@ -1,5 +1,3 @@
-using IcarusStarlink.Updater;
-
 namespace IcarusStarlink.Updater.Tests;
 
 public sealed class UpdateRunnerTests : IDisposable

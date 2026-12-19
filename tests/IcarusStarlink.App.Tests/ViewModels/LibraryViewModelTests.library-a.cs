@@ -85,7 +85,7 @@ public sealed partial class LibraryViewModelTests
             h.SettingsService, h.UnrealPakService, h.TextureDecoder, h.StaticMeshDecoder, h.SkeletalMeshDecoder, h.SoundDecoder,
             h.MaterialDecoder, h.OpaquePakAssetPreviewService, h.NexusApiClient, h.CredentialStore,
             _ => throw new NotSupportedException("Not exercised by these tests."),
-            h.ActivityLog, h.DownloadHttpClient, h.PendingDownloadStore, h.ModVersionComparer, downloads,
+            h.ActivityLog, h.DownloadHttpClient, h.ModVersionComparer, downloads,
             () => throw new NotSupportedException("Not exercised by these tests."),
             h.ActiveDownloadsTracker,
             () => throw new NotSupportedException("Not exercised by these tests."),

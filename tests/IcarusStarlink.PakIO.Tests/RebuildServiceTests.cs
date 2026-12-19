@@ -2,7 +2,6 @@ using IcarusStarlink.Core.Library;
 using IcarusStarlink.Core.Profiles;
 using IcarusStarlink.PakIO.Container;
 using IcarusStarlink.PakIO.Exmod;
-using IcarusStarlink.PakIO.Install;
 using IcarusStarlink.PakIO.Pak;
 using IcarusStarlink.PakIO.Rebuild;
 
@@ -953,7 +952,7 @@ public class RebuildServiceTests : IDisposable
         Assert.Equal(42, (int)row["RequiredMillijoules"]!);
         Assert.Contains("ArcFission rows a8c639ff4269", await File.ReadAllTextAsync(result.ManifestPath));
 
-        var picked = await service.RebuildAsync(
+        await service.RebuildAsync(
             [mod], new GameplayOptions(), _dataFolder, _unrealPakExePath, _outputPakPath, [],
             manualPicks: new Dictionary<(string CurrentFile, string ItemName, string FieldName), int>
             {

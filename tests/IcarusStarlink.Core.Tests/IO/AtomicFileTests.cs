@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.IO;
 using IcarusStarlink.Core.IO;
 
 namespace IcarusStarlink.Core.Tests.IO;

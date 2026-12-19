@@ -1,5 +1,4 @@
 using System.IO;
-using System.Net.Http;
 using IcarusStarlink.App.ViewModels;
 using IcarusStarlink.Catalog.Nexus;
 using IcarusStarlink.Core.Ue4ss;

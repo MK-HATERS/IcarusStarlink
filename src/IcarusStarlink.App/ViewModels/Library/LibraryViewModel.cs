@@ -1,26 +1,19 @@
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Net.Http;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using IcarusStarlink.App.Messages;
 using IcarusStarlink.App.Services;
 using IcarusStarlink.App.Utilities;
-using IcarusStarlink.App.Views;
-using IcarusStarlink.Catalog;
 using IcarusStarlink.Catalog.Nexus;
 using IcarusStarlink.Core.Activity;
 using IcarusStarlink.Core.Library;
-using IcarusStarlink.Core.Nexus;
 using IcarusStarlink.Core.Secrets;
 using IcarusStarlink.Core.Settings;
 using IcarusStarlink.Core.Ue4ss;
 using IcarusStarlink.PakIO.Assets;
 using IcarusStarlink.PakIO.Compare;
-using IcarusStarlink.PakIO.Container;
-using IcarusStarlink.PakIO.Exmod;
 using IcarusStarlink.PakIO.Import;
 using IcarusStarlink.PakIO.Install;
 using IcarusStarlink.PakIO.Pak;
@@ -48,7 +41,6 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly IActivityLog _activityLog;
     private readonly IActiveDownloadsTracker _activeDownloadsTracker;
     private readonly HttpClient _downloadHttpClient;
-    private readonly IPendingDownloadStore _pendingDownloadStore;
     private readonly IModVersionComparer _modVersionComparer;
     private readonly IPrebuiltPakImporter _prebuiltPakImporter;
     private readonly IPrebuiltPakToExmodConverter _prebuiltPakToExmodConverter;
@@ -304,7 +296,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         INexusApiClient nexusApiClient,
         ICredentialStore credentialStore,
         Func<string, ExmodEditorViewModel> editorFactory, IActivityLog activityLog, HttpClient downloadHttpClient,
-        IPendingDownloadStore pendingDownloadStore, IModVersionComparer modVersionComparer,
+        IModVersionComparer modVersionComparer,
         DownloadsViewModel downloadsViewModel, Func<NexusCatalogViewModel> nexusCatalogViewModel,
         IActiveDownloadsTracker activeDownloadsTracker, Func<MergeInstallViewModel> mergeInstallViewModel, string backupDirectory,
         string dataFolder, IPrebuiltPakImporter prebuiltPakImporter, IPrebuiltPakToExmodConverter prebuiltPakToExmodConverter,
@@ -323,7 +315,6 @@ public sealed partial class LibraryViewModel : ObservableObject
         Downloads = downloadsViewModel;
         _nexusCatalogViewModel = nexusCatalogViewModel;
         _downloadHttpClient = downloadHttpClient;
-        _pendingDownloadStore = pendingDownloadStore;
         _repository = repository;
         _ue4ssModRepository = ue4ssModRepository;
         _ue4ssModStateService = ue4ssModStateService;

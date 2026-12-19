@@ -1,5 +1,3 @@
-using IcarusStarlink.Catalog;
-
 namespace IcarusStarlink.Catalog.Tests.Snapshot;
 
 public sealed class JsonCatalogSnapshotStoreTests : IDisposable

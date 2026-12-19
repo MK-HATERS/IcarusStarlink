@@ -1,5 +1,3 @@
-using IcarusStarlink.PakIO.DataChanges;
-
 namespace IcarusStarlink.PakIO.Exmod;
 
 /// <param name="BuiltFor">Which game version the mod's rows come from (when the game's row history is known).</param>

@@ -10,8 +10,6 @@ using IcarusStarlink.App.Services;
 using IcarusStarlink.App.Utilities;
 using IcarusStarlink.App.Views;
 using IcarusStarlink.Core.Library;
-using IcarusStarlink.Diffing;
-using IcarusStarlink.PakIO.DataChanges;
 using IcarusStarlink.PakIO.Container;
 using IcarusStarlink.PakIO.Exmod;
 

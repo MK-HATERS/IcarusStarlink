@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using IcarusStarlink.Updater;
 
 namespace IcarusStarlink.Updater.Tests;
 
