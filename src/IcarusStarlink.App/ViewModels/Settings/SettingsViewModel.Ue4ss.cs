@@ -443,6 +443,24 @@ public sealed partial class SettingsViewModel
                 return;
             }
 
+            var newest = Ue4ssBuild.Describe(latest.Version, latest.Commit, latest.BuildNumber);
+
+            // An official release installed (4.0.0, 3.0.1): a dev build is a test build, not an
+            // update. It is named in the list for anyone who wants it, but the list stays put.
+            if (IsUe4ssInstalled && Ue4ssBuild.OfficialVersion(Ue4ssInstalledCommit) is { } official)
+            {
+                await CompareChosenBuildByDateAsync();
+                HasCheckedUe4ssRelease = true;
+                var bundledNewer = Ue4ssBuild.Compare(
+                    Ue4ssInstalledVersion, Ue4ssInstalledCommit, KnownBuildNumber(Ue4ssInstalledCommit),
+                    BundledUe4ss.Version, BundledUe4ss.Commit, BundledUe4ss.BuildNumber) == Ue4ssBuildOrder.Newer;
+                Ue4ssStatusMessage = $"You have the official UE4SS {official}. " +
+                    (bundledNewer ? $"The one built into Starlink ({BundledUe4ss.Label}) is newer: press {Ue4ssInstallButtonLabel}. " : "") +
+                    $"The newest dev build on GitHub is {newest}. Dev builds are test builds, so it isn't offered as an update; " +
+                    "to try it anyway, pick it in the list and press Install.";
+                return;
+            }
+
             // Offer it when it is newer than the build inside Starlink (or Starlink can't tell);
             // when the one inside is as new or newer, the list stays where the user left it.
             var againstBundled = Ue4ssBuild.Compare(
@@ -455,7 +473,6 @@ public sealed partial class SettingsViewModel
             await CompareChosenBuildByDateAsync();
             HasCheckedUe4ssRelease = true;
 
-            var newest = Ue4ssBuild.Describe(latest.Version, latest.Commit, latest.BuildNumber);
             var installOrder = Ue4ssInstallOrder;
             Ue4ssStatusMessage = !IsUe4ssInstalled ? $"The newest UE4SS dev build is {newest}."
                 : SelectedUe4ssBuildChoice.Kind != Ue4ssBuildChoiceKind.NewestDev

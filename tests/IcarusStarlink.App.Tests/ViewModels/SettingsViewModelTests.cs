@@ -706,6 +706,45 @@ public sealed partial class SettingsViewModelTests
         Assert.Equal(0, harness.Ue4ssLoaderInstallService.InstallOrUpdateCallCount);
     }
 
+    /// <summary>
+    /// Regression: on the official UE4SS 4.0.0 (built into Starlink), Check for update picked the
+    /// newer nightly dev build and called it an update. A dev build is a test build: it's named and
+    /// can still be picked, but the list stays on the official build and the button stays Reinstall.
+    /// </summary>
+    [Fact]
+    public async Task CheckForUe4ssUpdate_OnTheOfficialRelease_NamesTheDevBuildButDoesntOfferIt()
+    {
+        using var harness = new Harness(dialogConfirmResult: false);
+        harness.Ue4ssLoaderInstallService.StatusToReturn = new Ue4ssLoaderStatus(true, "4.0.0", Ue4ssBuild.Official400Commit[..8]);
+        harness.Ue4ssReleaseClient.DevBuildToReturn = new Ue4ssReleaseInfo("4.0.0", "https://example.invalid/UE4SS.zip", null, 1250, "abcdef12");
+        harness.Ue4ssReleaseClient.OrderToReturn = Ue4ssBuildOrder.Newer;
+        var vm = harness.BuildViewModel();
+        var before = vm.SelectedUe4ssBuildChoice;
+
+        await vm.CheckForUe4ssUpdateCommand.ExecuteAsync(null);
+
+        Assert.Same(before, vm.SelectedUe4ssBuildChoice);
+        Assert.Equal("Reinstall", vm.Ue4ssInstallButtonLabel);
+        Assert.StartsWith("You have the official UE4SS 4.0.0. The newest dev build on GitHub is 4.0.0 dev build 1250.", vm.Ue4ssStatusMessage);
+        Assert.Contains("isn't offered as an update", vm.Ue4ssStatusMessage);
+        Assert.Contains(vm.Ue4ssBuildChoices, c => c.Kind == Ue4ssBuildChoiceKind.NewestDev && c.Label.Contains("1250"));
+    }
+
+    /// <summary>The old official 3.0.1 is still pointed at the official 4.0.0 built into Starlink, not the dev build.</summary>
+    [Fact]
+    public async Task CheckForUe4ssUpdate_OnOfficial301_PointsAtTheBuiltInOfficialBuild()
+    {
+        using var harness = new Harness(dialogConfirmResult: false);
+        harness.Ue4ssLoaderInstallService.StatusToReturn = new Ue4ssLoaderStatus(true, "3.0.1", Ue4ssBuild.OfficialReleaseCommit[..8]);
+        harness.Ue4ssReleaseClient.DevBuildToReturn = new Ue4ssReleaseInfo("4.0.0", "https://example.invalid/UE4SS.zip", null, 1250, "abcdef12");
+        var vm = harness.BuildViewModel();
+
+        await vm.CheckForUe4ssUpdateCommand.ExecuteAsync(null);
+
+        Assert.Equal($"Update to {BundledUe4ss.Label}", vm.Ue4ssInstallButtonLabel);
+        Assert.Contains($"The one built into Starlink ({BundledUe4ss.Label}) is newer: press Update to {BundledUe4ss.Label}.", vm.Ue4ssStatusMessage);
+    }
+
     /// <summary>Already on the newest build: up to date, Reinstall, and no C++ warning (nothing changes).</summary>
     [Fact]
     public async Task CheckForUe4ssUpdate_SameBuild_SaysUpToDate()
