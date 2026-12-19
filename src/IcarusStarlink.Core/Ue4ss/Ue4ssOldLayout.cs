@@ -12,9 +12,10 @@ namespace IcarusStarlink.Core.Ue4ss;
 public static class Ue4ssOldLayout
 {
     /// <summary>Settings and game-specific files a player may have changed, moved along with the mods when the ue4ss folder has none.</summary>
-    private static readonly string[] PlayerFiles = [Ue4ssServerFiles.SettingsFileName, "VTableLayout.ini", "MemberVariableLayout.ini"];
+    public static IReadOnlyList<string> PlayerFiles { get; } = [Ue4ssServerFiles.SettingsFileName, "VTableLayout.ini", "MemberVariableLayout.ini"];
 
-    private static readonly string[] PlayerFolders = ["UE4SS_Signatures"];
+    /// <summary>Folders of the player's own in an old setup, moved like <see cref="PlayerFiles"/>.</summary>
+    public static IReadOnlyList<string> PlayerFolders { get; } = ["UE4SS_Signatures"];
 
     /// <param name="UserMods">The player's own mods in the old Mods folder (not UE4SS's built-ins), by folder name.</param>
     /// <param name="NativeMods">Those of them that are C++ mods (dlls\main.dll).</param>

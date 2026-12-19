@@ -24,5 +24,12 @@ public interface IFtpClient : IAsyncDisposable
     /// <summary>A plain rename (move) of a file on the server. Whether it may replace a file already at <paramref name="toRemotePath"/> is up to the server (most allow it). Throws FtpOperationRejectedException when the server refuses.</summary>
     Task RenameFileAsync(string fromRemotePath, string toRemotePath, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// A plain rename (move) of a folder, with everything in it, to a path that doesn't exist yet;
+    /// the folder it goes into must exist. Throws FtpOperationRejectedException when the server refuses.
+    /// </summary>
+    Task RenameDirectoryAsync(string fromRemotePath, string toRemotePath, CancellationToken cancellationToken = default) =>
+        RenameFileAsync(fromRemotePath, toRemotePath, cancellationToken);
+
     Task DisconnectAsync();
 }

@@ -286,9 +286,11 @@ public sealed partial class ServerViewModel
             tempLogPath = Path.GetTempFileName();
             string? remoteVersion = null;
             string? remoteCommit = null;
+            var oldLayout = await FindRemoteOldLayoutAsync();
             try
             {
-                await _connectedClient.DownloadFileAsync($"{RemoteLoaderPath}/UE4SS.log", tempLogPath);
+                // An old setup writes its UE4SS.log beside UE4SS.dll, directly in Win64.
+                await _connectedClient.DownloadFileAsync($"{(oldLayout is null ? RemoteLoaderPath : RemoteWin64Path)}/UE4SS.log", tempLogPath);
                 var remoteLines = File.ReadLines(tempLogPath).Take(20).ToList();
                 remoteVersion = Ue4ssLogVersionParser.Parse(remoteLines);
                 remoteCommit = Ue4ssLogVersionParser.ParseCommit(remoteLines);
@@ -299,7 +301,8 @@ public sealed partial class ServerViewModel
                 // same as the local Ue4ssLoaderInstallService.GetStatus contract.
             }
 
-            var sameBuild = remoteVersion is not null
+            var sameBuild = oldLayout is null
+                && remoteVersion is not null
                 && string.Equals(remoteVersion, localVersion, StringComparison.OrdinalIgnoreCase)
                 && (Ue4ssBuild.SameCommit(remoteCommit, localCommit) || (remoteCommit is null && localCommit is null));
             if (sameBuild)
@@ -310,7 +313,8 @@ public sealed partial class ServerViewModel
 
             // Your UE4SS-settings.ini goes up only when the server surely has none: a listing that
             // failed (a slow host timing out) used to read as "none", and yours went over the server's.
-            var remoteHasSettings = await ServerHasUe4ssSettingsAsync();
+            // An old setup's own settings file moves into the ue4ss folder instead.
+            var remoteHasSettings = oldLayout is { HasSettings: true } ? true : await ServerHasUe4ssSettingsAsync();
             var couldntCheckNote = remoteHasSettings is null
                 ? " Couldn't check whether the server has its own UE4SS-settings.ini, so yours isn't sent (the server's, if any, is kept)."
                 : "";
@@ -322,10 +326,15 @@ public sealed partial class ServerViewModel
                 .Select(r => Path.Combine(localLoaderFolder, r))
                 .ToList();
 
+            var oldLayoutNote = oldLayout is null ? ""
+                : $" The server's UE4SS is set up the old way, with its files directly in {RemoteWin64Path}. UE4SS 4 looks in the ue4ss folder instead, "
+                  + $"so Starlink moves {oldLayout.Describe()} there on the server (nothing already in the ue4ss folder is written over), "
+                  + "sends UE4SS's own mods (shared, Keybinds) from your game, and renames the old UE4SS.dll so it is kept on the server but no longer loaded.";
             var prompt =
                 $"This will upload {localFiles.Count} loader file(s) (UE4SS.dll, dwmapi.dll, etc.) to '{RemoteWin64Path}' on "
-                + $"'{_connectedSite?.Name}', replacing its current loader ({(remoteVersion is null ? "not installed" : Ue4ssBuild.Describe(remoteVersion, remoteCommit))}) with yours ({localLabel}). "
-                + $"The server's own Mods folder{(remoteHasSettings == true ? " and its existing UE4SS-settings.ini" : "")} won't be touched.{couldntCheckNote} Continue?";
+                + $"'{_connectedSite?.Name}', replacing its current loader ({(remoteVersion is null ? "not installed" : Ue4ssBuild.Describe(remoteVersion, remoteCommit))}) with yours ({localLabel}).{oldLayoutNote} "
+                + (oldLayout is null ? $"The server's own Mods folder{(remoteHasSettings == true ? " and its existing UE4SS-settings.ini" : "")} won't be touched." : "No mod is deleted.")
+                + $"{couldntCheckNote} Continue?";
             if (!(_dialogService.Confirm(prompt, "Sync UE4SS loader to server", ThemedConfirmSeverity.Warning)))
             {
                 return;
@@ -351,9 +360,17 @@ public sealed partial class ServerViewModel
                 Changed(relative);
             }
 
+            var movedNote = "";
+            if (oldLayout is not null)
+            {
+                var (left, keptDll) = await MoveRemoteOldLayoutAsync(oldLayout, Ue4ssGamePaths.ResolveModsFolder(contentPath), Changed);
+                movedNote = $" The server's old UE4SS setup is now in the ue4ss folder ({oldLayout.Describe()}); the old UE4SS.dll is kept as {keptDll}."
+                    + (left.Count == 0 ? "" : $" Left in {RemoteWin64Path}, because the ue4ss folder already has one of that name: {string.Join(", ", left)}.");
+            }
+
             await ReplaceRemoteFileAsync(Ue4ssGamePaths.ResolveDwmapiPath(contentPath), $"{RemoteWin64Path}/dwmapi.dll", () => Changed("dwmapi.dll"));
 
-            ConnectionStatusMessage = $"Synced UE4SS {localLabel} to '{_connectedSite?.Name}'.{couldntCheckNote}";
+            ConnectionStatusMessage = $"Synced UE4SS {localLabel} to '{_connectedSite?.Name}'.{movedNote}{couldntCheckNote}";
             _activityLog.Log($"Synced UE4SS loader ({localLabel}) to FTP site '{_connectedSite?.Name}'.", ActivityEntryKind.Success);
         }
         catch (Exception ex)

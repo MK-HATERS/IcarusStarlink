@@ -175,6 +175,20 @@ public sealed class FluentFtpClient : CoreIFtpClient
         }
     }
 
+    // RNFR/RNTO on the folder itself. FluentFTP's MoveFile first checks that the path is a file,
+    // so a folder needs the plain Rename.
+    public async Task RenameDirectoryAsync(string fromRemotePath, string toRemotePath, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await RequireClient().Rename(fromRemotePath, toRemotePath, cancellationToken);
+        }
+        catch (FtpCommandException ex)
+        {
+            throw new FtpOperationRejectedException(ex.Message);
+        }
+    }
+
     public async Task DisconnectAsync()
     {
         if (_client is not null)

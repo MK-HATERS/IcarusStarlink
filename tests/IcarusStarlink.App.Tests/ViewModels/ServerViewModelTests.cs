@@ -800,6 +800,90 @@ public sealed class ServerViewModelTests
         }
     }
 
+    /// <summary>
+    /// Regression: an FTP server with the old UE4SS setup (UE4SS.dll, Mods\ and UE4SS-settings.ini
+    /// directly in Binaries\Win64) got the new loader in the ue4ss folder beside it, and its mods
+    /// and settings stayed where UE4SS 4 never looks. Now they move into the ue4ss folder on the
+    /// server, UE4SS's own mods come from the game, and the old UE4SS.dll is renamed, not deleted.
+    /// </summary>
+    [Fact]
+    public async Task SyncUe4ssLoader_OldLayoutOnTheServer_MovesItsModsAndSettingsIntoTheUe4ssFolder()
+    {
+        const string Win64 = "Icarus/Binaries/Win64";
+        var (folder, settings) = GameWithUe4ss();
+        try
+        {
+            var content = settings.Current.IcarusContentPath!;
+            var loader = IcarusStarlink.Core.Ue4ss.Ue4ssGamePaths.ResolveLoaderFolder(content);
+            WriteFile(Path.Combine(loader, "UE4SS.dll"), "new dll");
+            WriteFile(Path.Combine(loader, "UE4SS-settings.ini"), "game settings");
+            WriteFile(Path.Combine(loader, "Mods", "shared", "UEHelpers", "UEHelpers.lua"), "new helpers");
+            WriteFile(Path.Combine(loader, "Mods", "Keybinds", "Scripts", "main.lua"), "new keybinds");
+            WriteFile(IcarusStarlink.Core.Ue4ss.Ue4ssGamePaths.ResolveDwmapiPath(content), "new proxy");
+            var ftp = new MemoryFtpClient();
+            ftp.Files[$"{Win64}/UE4SS.dll"] = "old dll";
+            ftp.Files[$"{Win64}/UE4SS.log"] = "UE4SS - v3.0.1 - Git SHA #d935b5b\r\n";
+            ftp.Files[$"{Win64}/UE4SS-settings.ini"] = "server settings";
+            ftp.Files[$"{Win64}/dwmapi.dll"] = "old proxy";
+            ftp.Files[$"{Win64}/Mods/mods.txt"] = "Keybinds : 1\nServerMod : 1\n";
+            ftp.Files[$"{Win64}/Mods/ServerMod/Scripts/main.lua"] = "server mod";
+            ftp.Files[$"{Win64}/Mods/shared/UEHelpers/UEHelpers.lua"] = "old helpers";
+            var vm = await ConnectedAsync(ftp, settings);
+
+            await vm.SyncUe4ssLoaderToServerCommand.ExecuteAsync(null);
+
+            Assert.Equal("server mod", ftp.Files[$"{RemoteUe4ss}/Mods/ServerMod/Scripts/main.lua"]);
+            Assert.Equal("Keybinds : 1\nServerMod : 1\n", ftp.Files[$"{RemoteUe4ss}/Mods/mods.txt"]);
+            Assert.Equal("server settings", ftp.Files[$"{RemoteUe4ss}/UE4SS-settings.ini"]);
+            Assert.Equal("new helpers", ftp.Files[$"{RemoteUe4ss}/Mods/shared/UEHelpers/UEHelpers.lua"]);
+            Assert.Equal("new keybinds", ftp.Files[$"{RemoteUe4ss}/Mods/Keybinds/Scripts/main.lua"]);
+            Assert.Equal("new dll", ftp.Files[$"{RemoteUe4ss}/UE4SS.dll"]);
+            Assert.Equal("new proxy", ftp.Files[$"{Win64}/dwmapi.dll"]);
+
+            // The old loader is kept under another name, so it no longer loads; nothing of the player's stays behind.
+            Assert.DoesNotContain($"{Win64}/UE4SS.dll", ftp.Files.Keys);
+            Assert.Single(ftp.Files, f => f.Key.StartsWith($"{Win64}/UE4SS.dll.old-", StringComparison.Ordinal) && f.Value == "old dll");
+            Assert.DoesNotContain($"{Win64}/Mods/ServerMod/Scripts/main.lua", ftp.Files.Keys);
+            Assert.DoesNotContain($"{Win64}/UE4SS-settings.ini", ftp.Files.Keys);
+            Assert.Contains("old UE4SS setup is now in the ue4ss folder", vm.ConnectionStatusMessage);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>A mod the server's ue4ss folder already has stays where it was, and the message says so; nothing is written over.</summary>
+    [Fact]
+    public async Task SyncUe4ssLoader_OldLayout_AModTheUe4ssFolderAlreadyHas_StaysAndIsNamed()
+    {
+        const string Win64 = "Icarus/Binaries/Win64";
+        var (folder, settings) = GameWithUe4ss();
+        try
+        {
+            var content = settings.Current.IcarusContentPath!;
+            var loader = IcarusStarlink.Core.Ue4ss.Ue4ssGamePaths.ResolveLoaderFolder(content);
+            WriteFile(Path.Combine(loader, "UE4SS.dll"), "new dll");
+            WriteFile(Path.Combine(loader, "Mods", "shared", "UEHelpers", "UEHelpers.lua"), "new helpers");
+            WriteFile(IcarusStarlink.Core.Ue4ss.Ue4ssGamePaths.ResolveDwmapiPath(content), "new proxy");
+            var ftp = new MemoryFtpClient();
+            ftp.Files[$"{Win64}/UE4SS.dll"] = "old dll";
+            ftp.Files[$"{Win64}/Mods/ServerMod/Scripts/main.lua"] = "old copy";
+            ftp.Files[$"{RemoteUe4ss}/Mods/ServerMod/Scripts/main.lua"] = "newer copy";
+            var vm = await ConnectedAsync(ftp, settings);
+
+            await vm.SyncUe4ssLoaderToServerCommand.ExecuteAsync(null);
+
+            Assert.Equal("newer copy", ftp.Files[$"{RemoteUe4ss}/Mods/ServerMod/Scripts/main.lua"]);
+            Assert.Equal("old copy", ftp.Files[$"{Win64}/Mods/ServerMod/Scripts/main.lua"]);
+            Assert.Contains("already has one of that name: Mods/ServerMod", vm.ConnectionStatusMessage);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     /// <summary>The game's own UE4SS.log (and crash dumps) used to be uploaded over the server's; the loader files still go.</summary>
     [Fact]
     public async Task SyncUe4ssLoader_SkipsTheGamesLogs()
@@ -1499,6 +1583,28 @@ public sealed class ServerViewModelTests
 
             Files[toRemotePath] = Files[fromRemotePath];
             Files.Remove(fromRemotePath);
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Every rename of a folder, in order ("from -> to").</summary>
+        public List<string> FolderRenames { get; } = [];
+
+        public Task RenameDirectoryAsync(string fromRemotePath, string toRemotePath, CancellationToken cancellationToken = default)
+        {
+            if (RefuseRenames)
+            {
+                throw new FtpOperationRejectedException("550 Rename not allowed.");
+            }
+
+            var from = fromRemotePath.TrimEnd('/') + "/";
+            var to = toRemotePath.TrimEnd('/') + "/";
+            foreach (var key in Files.Keys.Where(k => k.StartsWith(from, StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                Files[to + key[from.Length..]] = Files[key];
+                Files.Remove(key);
+            }
+
+            FolderRenames.Add($"{fromRemotePath} -> {toRemotePath}");
             return Task.CompletedTask;
         }
 
