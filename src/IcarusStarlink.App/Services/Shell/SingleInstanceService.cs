@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 
 namespace IcarusStarlink.App.Services;
 
@@ -29,7 +31,7 @@ public sealed class SingleInstanceService : IDisposable
     /// <summary>Sent by a second launch that carries no nxm:// link — the running instance just brings its window to the front.</summary>
     public const string ActivateMessage = "activate";
 
-    private readonly Mutex _mutex;
+    private readonly Mutex? _mutex;
     private readonly string _pipeName;
     private CancellationTokenSource? _listenerCts;
 
@@ -41,11 +43,44 @@ public sealed class SingleInstanceService : IDisposable
     internal SingleInstanceService(string mutexName, string pipeName)
     {
         _pipeName = pipeName;
-        _mutex = new Mutex(initiallyOwned: true, mutexName, out var createdNew);
-        IsFirstInstance = createdNew;
+        try
+        {
+            _mutex = new Mutex(initiallyOwned: true, mutexName, out var createdNew);
+            IsFirstInstance = createdNew;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // The mutex exists but Windows won't let this process open it (its access list leaves
+            // this token out): another Starlink holds it, so this launch hands over instead of
+            // ending in a crash box.
+            _mutex = null;
+            IsFirstInstance = false;
+        }
     }
 
     public bool IsFirstInstance { get; }
+
+    /// <summary>
+    /// The Windows account this process runs as. Not the token's owner, which .NET's
+    /// PipeOptions.CurrentUserOnly uses: that is the Administrators group in a Starlink run as
+    /// administrator, so an elevated and a normal Starlink of the same account couldn't reach each other.
+    /// </summary>
+    private static SecurityIdentifier CurrentAccount()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return identity.User!;
+    }
+
+    /// <summary>The listener's pipe: only this account may connect, and it is the pipe's owner, which the sending side checks.</summary>
+    internal static NamedPipeServerStream CreateListenerPipe(string pipeName)
+    {
+        var account = CurrentAccount();
+        var security = new PipeSecurity();
+        security.AddAccessRule(new PipeAccessRule(account, PipeAccessRights.FullControl, AccessControlType.Allow));
+        security.SetOwner(account);
+        return NamedPipeServerStreamAcl.Create(pipeName, PipeDirection.In, maxNumberOfServerInstances: 1,
+            PipeTransmissionMode.Byte, PipeOptions.Asynchronous, inBufferSize: 0, outBufferSize: 0, security);
+    }
 
     /// <summary>How long a connected client gets to send its line before the listener drops it and waits for the next one.</summary>
     internal TimeSpan ReadTimeout { get; init; } = TimeSpan.FromSeconds(5);
@@ -62,11 +97,10 @@ public sealed class SingleInstanceService : IDisposable
             {
                 try
                 {
-                    // CurrentUserOnly: only this Windows account can connect (nxm:// links carry a
+                    // Only this Windows account can connect, elevated or not (nxm:// links carry a
                     // download key). Asynchronous: the read timeout and the shutdown cancel end real
                     // overlapped I/O instead of a blocking call on a pool thread.
-                    using var server = new NamedPipeServerStream(_pipeName, PipeDirection.In, maxNumberOfServerInstances: 1,
-                        PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                    using var server = CreateListenerPipe(_pipeName);
                     await server.WaitForConnectionAsync(token);
 
                     // A client that connects but never writes (crashes between Connect and
@@ -119,10 +153,18 @@ public sealed class SingleInstanceService : IDisposable
 
         try
         {
-            // CurrentUserOnly: refuse a pipe of this name that another Windows account created first,
-            // so the link (and its download key) only ever goes to this account's Starlink.
-            using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            using var client = new NamedPipeClientStream(".", pipeName,
+                PipeAccessRights.WriteData | PipeAccessRights.ReadPermissions,
+                PipeOptions.None, TokenImpersonationLevel.None, HandleInheritability.None);
             client.Connect(connectTimeoutMs);
+
+            // Refuse a pipe of this name that another Windows account created first, so the link
+            // (and its download key) only ever goes to this account's Starlink.
+            if (!IsOwnedByThisAccount(client))
+            {
+                return;
+            }
+
             using var writer = new StreamWriter(client) { AutoFlush = true };
             writer.WriteLine(message);
         }
@@ -131,10 +173,13 @@ public sealed class SingleInstanceService : IDisposable
         }
     }
 
+    internal static bool IsOwnedByThisAccount(PipeStream pipe) =>
+        pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) is SecurityIdentifier owner && owner == CurrentAccount();
+
     public void Dispose()
     {
         _listenerCts?.Cancel();
-        if (IsFirstInstance)
+        if (IsFirstInstance && _mutex is not null)
         {
             try
             {
@@ -147,7 +192,7 @@ public sealed class SingleInstanceService : IDisposable
             }
         }
 
-        _mutex.Dispose();
+        _mutex?.Dispose();
         _listenerCts?.Dispose();
     }
 }

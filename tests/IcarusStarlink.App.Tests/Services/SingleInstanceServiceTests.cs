@@ -1,5 +1,6 @@
 using System.IO;
 using System.IO.Pipes;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using IcarusStarlink.App.Services;
 
@@ -66,16 +67,19 @@ public sealed class SingleInstanceServiceTests
             PipeOptions.None, TokenImpersonationLevel.None, HandleInheritability.None);
         await client.ConnectAsync(5000);
 
-        // CurrentUserOnly grants the token's owner: the account itself, or the Administrators
-        // group when the account is an elevated administrator.
-        var me = WindowsIdentity.GetCurrent().Owner;
-        var who = client.GetAccessControl()
+        // The account itself, also when it runs as administrator (where the token's owner is the
+        // Administrators group): an elevated and a normal Starlink of one account reach each other.
+        var me = WindowsIdentity.GetCurrent().User;
+        var access = client.GetAccessControl();
+        var who = access
             .GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
             .Cast<PipeAccessRule>()
             .Select(r => r.IdentityReference.Value)
             .Distinct()
             .ToList();
         Assert.Equal([me!.Value], who);
+        Assert.Equal(me, access.GetOwner(typeof(SecurityIdentifier)));
+        Assert.True(SingleInstanceService.IsOwnedByThisAccount(client));
     }
 
     [Fact]
@@ -131,5 +135,20 @@ public sealed class SingleInstanceServiceTests
 
         Assert.True(first.IsFirstInstance);
         Assert.False(second.IsFirstInstance);
+    }
+
+    /// <summary>A mutex Windows won't let this process open still means another Starlink holds it (here it lets only SYSTEM in).</summary>
+    [Fact]
+    public void AMutexThisProcessMayNotOpen_MeansStarlinkIsAlreadyRunning()
+    {
+        var name = UniqueName();
+        var security = new MutexSecurity();
+        security.AddAccessRule(new MutexAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+            MutexRights.FullControl, AccessControlType.Allow));
+        using var running = MutexAcl.Create(initiallyOwned: false, name, out _, security);
+
+        using var service = new SingleInstanceService(name, UniqueName());
+
+        Assert.False(service.IsFirstInstance);
     }
 }
