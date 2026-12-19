@@ -48,21 +48,24 @@ public sealed class AppSettingsServiceTests : IDisposable
     /// to make Starlink give up after about 0.3 s and run the whole session on default settings.
     /// </summary>
     [Fact]
-    public async Task Load_LockedForHalfASecond_StillReadsTheRealSettings()
+    public void Load_LockedForHalfASecond_StillReadsTheRealSettings()
     {
         Directory.CreateDirectory(_dir);
         var settingsPath = Path.Combine(_dir, "settings.json");
         File.WriteAllText(settingsPath, """{"ThemeName":"Dark"}""");
 
+        // A thread of its own, not the thread pool: with the other tests running in parallel on a
+        // two-core machine, a pool task could start after the service's 3 s of retries.
         var stream = new FileStream(settingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        var release = Task.Run(async () =>
+        var release = new Thread(() =>
         {
-            await Task.Delay(500);
+            Thread.Sleep(500);
             stream.Dispose();
         });
+        release.Start();
 
         var service = new AppSettingsService(_dir, NullLogger<AppSettingsService>.Instance);
-        await release;
+        release.Join();
 
         Assert.Equal("Dark", service.Current.ThemeName);
         Assert.Null(((ISettingsService)service).LoadProblem);

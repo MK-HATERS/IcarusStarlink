@@ -66,7 +66,9 @@ public sealed class SingleInstanceServiceTests
             PipeOptions.None, TokenImpersonationLevel.None, HandleInheritability.None);
         await client.ConnectAsync(5000);
 
-        var me = WindowsIdentity.GetCurrent().User;
+        // CurrentUserOnly grants the token's owner: the account itself, or the Administrators
+        // group when the account is an elevated administrator.
+        var me = WindowsIdentity.GetCurrent().Owner;
         var who = client.GetAccessControl()
             .GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
             .Cast<PipeAccessRule>()
