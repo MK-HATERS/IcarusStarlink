@@ -834,13 +834,13 @@ dotnet build IcarusStarlink.slnx
 dotnet test IcarusStarlink.slnx
 ```
 
-To build the release files (the same 11 files as the release zip):
+To build the release files (the same 10 files as the release zip):
 
 ```console
 dotnet publish src/IcarusStarlink.App/IcarusStarlink.App.csproj -c Release -r win-x64 --self-contained true -o out\IcarusStarlink
 ```
 
-CI runs the same publish on every push to master, checks these 11 files and keeps them as that
+CI runs the same publish on every push to master, checks these 10 files and keeps them as that
 commit's download.
 
 Publishing compiles the updater (`IcarusStarlink.Updater.exe`) with Native AOT, which also needs

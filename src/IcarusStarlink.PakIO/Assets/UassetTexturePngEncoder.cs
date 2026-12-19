@@ -1,4 +1,5 @@
 using CUE4Parse.UE4.Assets.Exports.Texture;
+using CUE4Parse_Conversion.Options;
 using CUE4Parse_Conversion.Textures;
 using SkiaSharp;
 
@@ -28,6 +29,9 @@ internal static class UassetTexturePngEncoder
     /// <summary>The largest mip a preview decodes: a 4K or 8K texture previews from a smaller mip it already holds.</summary>
     internal const int PreviewMaxSize = 2048;
 
+    /// <summary>CUE4Parse's defaults: the desktop texture platform, which is the one ICARUS ships.</summary>
+    internal static readonly ExportOptions DecodeOptions = new();
+
     public static byte[]? TryEncodeToPng(UTexture2D texture)
     {
         // The mip's declared size is checked before decoding: the first mip of a texture claiming
@@ -39,7 +43,7 @@ internal static class UassetTexturePngEncoder
             return null;
         }
 
-        var decoded = TextureDecoder.Decode(texture, mip, ETexturePlatform.DesktopMobile);
+        var decoded = TextureDecoder.DecodeMip(texture, Array.IndexOf(texture.PlatformData.Mips, mip), DecodeOptions);
         if (decoded is null || !HasSaneDimensions(decoded.Width, decoded.Height, decoded.Data?.Length ?? 0))
         {
             return null;

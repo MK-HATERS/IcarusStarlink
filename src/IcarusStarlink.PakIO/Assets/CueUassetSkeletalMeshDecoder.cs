@@ -13,10 +13,10 @@ namespace IcarusStarlink.PakIO.Assets;
 /// which stores it in exactly one of four parallel arrays depending on the asset's own precision/
 /// packing choice (VertsFloat/VertsHalf/VertsFloatPacked/VertsHalfPacked — only one is ever
 /// populated for a given mesh) rather than always the same shape. FSkelMeshVertexBase (every
-/// element's own base type) already exposes Pos/Normal/UV uniformly for the two unpacked variants;
+/// element's own base type) already exposes Pos/Normal/UVs uniformly for the two unpacked variants;
 /// the two packed variants store Pos as a quantized FVectorIntervalFixed32GPU instead, unpacked
 /// here via its own ToVector(MeshOrigin, MeshExtension) — both confirmed present on the installed
-/// CUE4Parse 1.2.2.202608 via direct reflection against its own compiled types, not guessed.
+/// CUE4Parse 1.2.2.202612 via direct reflection against its own compiled types, not guessed.
 ///
 /// Bind pose only, deliberately: this reads the rest-pose position/normal CUE4Parse already
 /// resolved, never touching bone weights (FSkinWeightInfo) or applying any skinning transform —
@@ -123,7 +123,7 @@ public sealed class CueUassetSkeletalMeshDecoder : IUassetSkeletalMeshDecoder
         {
             foreach (var vert in buffer.VertsFloat)
             {
-                var uv = vert.UV.Length > 0 ? vert.UV[0] : default;
+                var uv = vert.UVs.Length > 0 ? vert.UVs[0] : default;
                 if (!TryAppend(vert.Pos, vert.Normal, uv.U, uv.V))
                 {
                     return (null, null, null);
@@ -134,8 +134,8 @@ public sealed class CueUassetSkeletalMeshDecoder : IUassetSkeletalMeshDecoder
         {
             foreach (var vert in buffer.VertsHalf)
             {
-                var uv = vert.UV.Length > 0 ? vert.UV[0] : default;
-                if (!TryAppend(vert.Pos, vert.Normal, (float)uv.U, (float)uv.V))
+                var uv = vert.UVs.Length > 0 ? vert.UVs[0] : default;
+                if (!TryAppend(vert.Pos, vert.Normal, uv.U, uv.V))
                 {
                     return (null, null, null);
                 }
@@ -145,7 +145,7 @@ public sealed class CueUassetSkeletalMeshDecoder : IUassetSkeletalMeshDecoder
         {
             foreach (var vert in buffer.VertsFloatPacked)
             {
-                var uv = vert.UV.Length > 0 ? vert.UV[0] : default;
+                var uv = vert.UVs.Length > 0 ? vert.UVs[0] : default;
                 var pos = vert.Pos.ToVector(buffer.MeshOrigin, buffer.MeshExtension);
                 if (!TryAppend(pos, vert.Normal, uv.U, uv.V))
                 {
@@ -157,9 +157,9 @@ public sealed class CueUassetSkeletalMeshDecoder : IUassetSkeletalMeshDecoder
         {
             foreach (var vert in buffer.VertsHalfPacked)
             {
-                var uv = vert.UV.Length > 0 ? vert.UV[0] : default;
+                var uv = vert.UVs.Length > 0 ? vert.UVs[0] : default;
                 var pos = vert.Pos.ToVector(buffer.MeshOrigin, buffer.MeshExtension);
-                if (!TryAppend(pos, vert.Normal, (float)uv.U, (float)uv.V))
+                if (!TryAppend(pos, vert.Normal, uv.U, uv.V))
                 {
                     return (null, null, null);
                 }

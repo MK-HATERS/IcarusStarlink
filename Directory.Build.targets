@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    CUE4Parse ships CUE4Parse-Natives.dll, a native library, in its lib folder, so NuGet hands it
+    to every project that uses CUE4Parse as a .NET reference (MSB3246 "PE image does not have
+    metadata") and copies it beside the app. It holds only animation (ACL), Alembic groom and
+    .usmap code, which Starlink never calls: icons, textures, meshes, sounds, materials,
+    blueprints, curves and world maps decode the same without it. Leaving it out keeps the
+    release at its known file set.
+  -->
+  <Target Name="DropCue4ParseNatives" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <ResolvedCompileFileDefinitions Remove="@(ResolvedCompileFileDefinitions)" Condition="'%(Filename)%(Extension)' == 'CUE4Parse-Natives.dll'" />
+      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'CUE4Parse-Natives.dll'" />
+    </ItemGroup>
+  </Target>
+</Project>

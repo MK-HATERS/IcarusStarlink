@@ -7,19 +7,19 @@ namespace IcarusStarlink.PakIO.Assets;
 
 /// <summary>
 /// Real UE4.27 material parameter parsing via UMaterialInterface.GetParams(CMaterialParams2,
-/// EMaterialFormat) — a real instance method on the base CUE4Parse package itself (NOT a
+/// EMaterialDepth) — a real instance method on the base CUE4Parse package itself (NOT a
 /// CUE4Parse-Conversion exporter), confirmed by direct reflection against the installed CUE4Parse
-/// 1.2.2.202608 assembly. AllLayersNoRef mirrors the same format value CUE4Parse's own (currently
+/// 1.2.2.202612 assembly. AllLayersNoRef mirrors the same format value CUE4Parse's own (currently
 /// commented-out) example exporter uses for a full-fidelity export.
 ///
 /// A real risk this decoder can't fully guard against, now confirmed by decompiling the installed
-/// CUE4Parse 1.2.2.202608 assembly rather than guessed: GetParams(CMaterialParams2, EMaterialFormat)
+/// CUE4Parse 1.2.2.202608 assembly rather than guessed: GetParams(CMaterialParams2, EMaterialDepth)
 /// never actually walks a UMaterialInstance's Parent chain or its own TextureParameterValues/
 /// VectorParameterValues overrides at all — that richer walk only exists on the OLDER
 /// GetParams(CMaterialParams) overload this decoder doesn't call. But the CMaterialParams2 overload
 /// behaves very differently depending on which concrete type it's called against, which is exactly
 /// what the fallback below exploits:
-///   - UMaterial.GetParams(CMaterialParams2, EMaterialFormat) is a REAL override that walks the
+///   - UMaterial.GetParams(CMaterialParams2, EMaterialDepth) is a REAL override that walks the
 ///     material's own Expressions array directly (UMaterialExpressionTextureSampleParameter/
 ///     TextureBase → Textures, UMaterialExpressionVectorParameter → Colors,
 ///     UMaterialExpressionScalarParameter → Scalars) — completely independent of
@@ -155,7 +155,7 @@ public sealed class CueUassetMaterialDecoder : IUassetMaterialDecoder
     private static UassetMaterialParams BuildMaterialParams(UMaterialInterface material)
     {
         var parameters = new CMaterialParams2();
-        material.GetParams(parameters, EMaterialFormat.AllLayersNoRef);
+        material.GetParams(parameters, EMaterialDepth.AllLayersNoRef);
 
         var textures = new List<MaterialTextureParam>();
         foreach (var (name, value) in parameters.Textures)

@@ -11,12 +11,12 @@
     <!-- Real UE4.27 asset parsing for CueUassetTextureDecoder — confirmed via a real prototype
          against real mod files that a mod's loose bundled .uasset/.uexp/.ubulk textures
          decode correctly with no mappings (.usmap) file and no Oodle native DLL needed. -->
-    <PackageReference Include="CUE4Parse" Version="1.2.2.202608" />
-    <PackageReference Include="CUE4Parse-Conversion" Version="1.2.2.202608" />
-    <!-- CUE4Parse pulls Microsoft.Bcl.Memory 9.0.0 (through Fmod5Sharp 3.1.0 and IndexRange 1.1.0),
-         which NuGet flags with a high-severity advisory (GHSA-73j8-2gch-69rq): pinned here to a
-         fixed version. -->
-    <PackageReference Include="Microsoft.Bcl.Memory" Version="10.0.16" />
+    <PackageReference Include="CUE4Parse" Version="1.2.2.202612" />
+    <PackageReference Include="CUE4Parse-Conversion" Version="1.2.2.202612" />
+    <!-- Fmod5Sharp 3.1.0 and IndexRange 1.1.0 (under CUE4Parse) ask for Microsoft.Bcl.Memory 9.0.0,
+         which NuGet flags with a high-severity advisory (GHSA-73j8-2gch-69rq). CUE4Parse itself now
+         asks for 11.0.0 or later; pinned here too, so the fixed version stays even if it stops asking. -->
+    <PackageReference Include="Microsoft.Bcl.Memory" Version="11.0.1" />
     <!-- Writes a mod's cooked file after pointing a reference elsewhere (AssetReferenceRewriter):
          it moves every header offset when the name map changes length. Checked to write all 326
          cooked files of a real Library back byte for byte before anything changes. -->

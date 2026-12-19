@@ -248,7 +248,7 @@ public sealed class WorldMapRenderer(IBaseGameContentProvider game, Func<string?
 
     private SKBitmap? DecodeTile(string assetPath)
     {
-        var decoded = game.TryLoadExportAndProject<UTexture2D, CTexture>(assetPath, t => TextureDecoder.Decode(t, ETexturePlatform.DesktopMobile)!);
+        var decoded = game.TryLoadExportAndProject<UTexture2D, CTexture>(assetPath, t => TextureDecoder.Decode(t, UassetTexturePngEncoder.DecodeOptions)!);
         if (decoded is null || !UassetTexturePngEncoder.HasSaneDimensions(decoded.Width, decoded.Height, decoded.Data?.Length ?? 0))
         {
             return null;
@@ -269,7 +269,7 @@ public sealed class WorldMapRenderer(IBaseGameContentProvider game, Func<string?
         var tileSize = 0;
         foreach (var tile in tiles)
         {
-            var decoded = game.TryLoadExportAndProject<UTexture2D, CTexture>(tile.AssetPath, t => TextureDecoder.Decode(t, ETexturePlatform.DesktopMobile)!);
+            var decoded = game.TryLoadExportAndProject<UTexture2D, CTexture>(tile.AssetPath, t => TextureDecoder.Decode(t, UassetTexturePngEncoder.DecodeOptions)!);
             if (decoded?.Data is not { } data || decoded.Width != decoded.Height || decoded.Width * decoded.Width * 8 != data.Length
                 || (heights is not null && decoded.Width != tileSize))
             {

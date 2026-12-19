@@ -14,7 +14,7 @@ version of the same list.
 
 ## Apache License 2.0
 
-- **[CUE4Parse](https://github.com/FabianFG/CUE4Parse)** and **CUE4Parse-Conversion** (1.2.2.202608) — Copyright FabianFG and contributors. The Unreal Engine asset library Starlink reads cooked game and mod files with: asset previews, the Map, growth curves and blueprint compare (the game's data tables themselves are extracted with UnrealPak). CUE4Parse's own upstream NOTICE file lists the further third-party components *it* bundles — reproduced in full below, per Apache-2.0 §4(d).
+- **[CUE4Parse](https://github.com/FabianFG/CUE4Parse)** and **CUE4Parse-Conversion** (1.2.2.202612) — Copyright FabianFG and contributors. The Unreal Engine asset library Starlink reads cooked game and mod files with: asset previews, the Map, growth curves and blueprint compare (the game's data tables themselves are extracted with UnrealPak). CUE4Parse's own upstream NOTICE file lists the further third-party components *it* bundles — reproduced in full below, per Apache-2.0 §4(d).
 - **Serilog**, **Serilog.Extensions.Hosting**, **Serilog.Extensions.Logging**, **Serilog.Sinks.Console**, **Serilog.Sinks.File** — Copyright Serilog Contributors.
 - **[UeSaveGame](https://github.com/CrystalFerrai/UeSaveGame)** (commit c716f8f, vendored as source in `src/ThirdParty/UeSaveGame`, which notes the one change: its project file) — Copyright Crystal Ferrai. Reads and writes a saved mount's data (Mounts.json's RecorderBlob) for the Saves page's mount editor; the commit [IcarusSaveLib](https://github.com/CrystalFerrai/IcarusSaveLib) builds against.
 - **SQLitePCLRaw.bundle_e_sqlite3**, **SQLitePCLRaw.core**, **SQLitePCLRaw.lib.e_sqlite3**, **SQLitePCLRaw.provider.e_sqlite3** (2.1.13) — Copyright Kim Christensen, Eric Sink et al.
@@ -23,15 +23,15 @@ Full license text: <https://www.apache.org/licenses/LICENSE-2.0>
 
 ## MIT License
 
-AssetRipper.TextureDecoder (2.6.2) · BouncyCastle.Cryptography (2.6.2) ·
+AssetRipper.TextureDecoder (2.6.2) · Berrysoft.XXTea (4.0.9) · BouncyCastle.Cryptography (2.6.2) ·
 CommunityToolkit.HighPerformance / CommunityToolkit.Mvvm (8.4.2) · FixedMathSharp (4.0.1) ·
 FluentFTP (55.1.0) · Fmod5Sharp (3.1.0) · GenericReader (2.3.0) · IndexRange (1.1.0) ·
 Infrablack.UE4Config (0.7.2.97) · K4os.Compression.LZ4 / K4os.Compression.LZ4.Streams /
 K4os.Hash.xxHash (1.3.8 / 1.0.8) · LZMA-SDK (22.1.1, MIT wrapper around the public-domain LZMA
 SDK) · MemoryPack / MemoryPack.Core / MemoryPack.Generator (1.21.4) ·
-Microsoft.Bcl.Memory, Microsoft.Data.Sqlite(.Core), Microsoft.Extensions.\* (Configuration,
+Microsoft.Bcl.Memory (11.0.1) · Microsoft.Data.Sqlite(.Core), Microsoft.Extensions.\* (Configuration,
 DependencyInjection, Diagnostics, FileProviders, FileSystemGlobbing, Hosting, Http, Logging,
-Options, Primitives — all 10.0.14) · Microsoft.NETCore.Platforms (1.1.0) ·
+Options, Primitives — all 10.0.16) · Microsoft.NETCore.Platforms (1.1.0) ·
 NAudio.Core (2.2.1) · NETStandard.Library (1.6.1) · Newtonsoft.Json (13.0.4) ·
 OffiUtils (3.2.0) · OggVorbisEncoder (1.2.2) · Oodle.NET / OodleSharp (2.2.0 / 0.0.1) ·
 SharpCompress (1.0.0) · SharpGLTF.Core / .Runtime / .Toolkit (1.0.6) ·
@@ -48,7 +48,7 @@ is a cooked blueprint from [Wax for ICARUS](https://github.com/bostonstrong567/i
 
 ## BSD 2-Clause License
 
-- **Blake3** (2.2.1) — Copyright (c) 2020, Alexandre Mutel.
+- **Blake3** (3.0.2) — Copyright (c) 2020, Alexandre Mutel.
 
 Full license text: <https://opensource.org/license/bsd-2-clause>
 
@@ -80,7 +80,7 @@ Full license text: <https://opensource.org/license/bsd-2-clause>
 CUE4Parse bundles material from further third-party libraries; several of those (K4os.\*,
 Newtonsoft.Json, Serilog, ZstdSharp.Port, Blake3, BouncyCastle.Cryptography, FixedMathSharp,
 GenericReader, OffiUtils, Oodle.NET, Zlib-ng.NET, Fmod5Sharp, VGAudio, SubstreamSharp,
-AssetRipper.TextureDecoder) are already listed above as this app's own direct/transitive NuGet
+AssetRipper.TextureDecoder, Berrysoft.XXTea) are already listed above as this app's own direct/transitive NuGet
 dependencies too. The rest are reproduced here verbatim from CUE4Parse's own upstream `NOTICE`
 file (<https://github.com/FabianFG/CUE4Parse/blob/master/NOTICE>) since they're compiled into
 CUE4Parse.dll itself rather than appearing as separate NuGet packages in this app's own
@@ -92,8 +92,8 @@ dependency tree:
 - **CriWareLibrary** — Copyright (c) 2025 Jacob Tarun. MIT License.
 - **vgmstream** (portions) — Copyright (c) 2008–2025 Adam Gashlin, Fastelbja, Ronny Elfert, bnnm, Christopher Snowhill, NicknineTheEagle, bxaimc, Thealexbarney, CyberBotX, et al. Original ISC-style license.
 - **crunch** — Copyright (c) 2010–2016 Richard Geldreich, Jr. and Binomial LLC. ZLIB license.
-- **SwiftShader** (ETC decoder, ported/modified to C#) — Copyright 2016 The SwiftShader Authors. Apache License 2.0.
 - **FFVII-Rebirth-Mesh-Patcher** — Copyright (c) 2026 nikolaybutnik. MIT License.
+- **detex** — Copyright (c) 2015 Harm Hanemaaijer. ISC License.
 
 ---
 
