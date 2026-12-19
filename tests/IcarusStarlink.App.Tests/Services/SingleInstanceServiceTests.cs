@@ -20,15 +20,17 @@ public sealed class SingleInstanceServiceTests
     {
         // The listener allows one connection at a time: a second launch paused right after
         // connecting must not hold it, or every later link would be lost.
-        // Holds on .NET 10 with a synchronous pipe too; the CurrentUserOnly ACL test below is
-        // what guards the pipe options.
+        // Holds on .NET 10 with a synchronous pipe too; the access test below is what guards the
+        // pipe's security.
         var name = UniqueName();
         var received = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var service = new SingleInstanceService(name, name) { ReadTimeout = TimeSpan.FromMilliseconds(300) };
         Assert.True(service.IsFirstInstance);
         service.StartListening(m => received.TrySetResult(m));
 
-        using var silent = new NamedPipeClientStream(".", name, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+        // Not PipeOptions.CurrentUserOnly: it compares the token's owner, which is the
+        // Administrators group when the tests run elevated (as on CI), not the pipe's owner.
+        using var silent = new NamedPipeClientStream(".", name, PipeDirection.Out);
         await silent.ConnectAsync(5000);
 
         await Task.Run(() => SingleInstanceService.SendToRunningInstance(name, "nxm://icarus/mods/1/files/2", connectTimeoutMs: 5000));
