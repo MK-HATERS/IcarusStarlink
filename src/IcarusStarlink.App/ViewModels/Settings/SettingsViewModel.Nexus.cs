@@ -151,7 +151,7 @@ public sealed partial class SettingsViewModel
             }
             catch (Exception ex)
             {
-                NexusStatusMessage = $"Nexus accepted the key, but Windows couldn't save it in Credential Manager ({ex.Message}). Click Authorize to try again.";
+                NexusStatusMessage = $"Nexus accepted the key, but Windows wouldn't let Starlink keep it, neither in Credential Manager nor encrypted in its Secrets folder ({ex.Message}). Click Authorize to try again.";
                 return;
             }
 

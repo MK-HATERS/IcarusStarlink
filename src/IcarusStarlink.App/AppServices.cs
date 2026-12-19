@@ -157,7 +157,10 @@ internal static class AppServices
                 Path.Combine(appDataDirectory, "Ue4ss_Meta"),
                 sp.GetRequiredService<ILogger<Ue4ssModMetaStore>>()));
         services.AddSingleton<ISteamInstallLocator, SteamInstallLocator>();
-        services.AddSingleton<ICredentialStore, WindowsCredentialStore>();
+        services.AddSingleton<ICredentialStore>(sp => new FallbackCredentialStore(
+            new WindowsCredentialStore(),
+            new DpapiFileCredentialStore(Path.Combine(appDataDirectory, "Secrets")),
+            sp.GetRequiredService<ILogger<FallbackCredentialStore>>()));
         services.AddSingleton<INxmProtocolRegistrar, NxmProtocolRegistrar>();
         services.AddSingleton<NxmHandlerWatch>();
         services.AddSingleton<IUe4ssLoaderInstallService, Ue4ssLoaderInstallService>();
