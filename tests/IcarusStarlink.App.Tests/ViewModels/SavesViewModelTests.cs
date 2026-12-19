@@ -285,6 +285,66 @@ public sealed partial class SavesViewModelTests : IDisposable
     }
 
     /// <summary>
+    /// Mission talent points (D_PlayerTalentModifiers, gated by a GrantedTalent_ account flag) count
+    /// toward the Talents budget, and the budget follows the flag when it's switched.
+    /// </summary>
+    [Fact]
+    public async Task MissionTalentPoints_CountTowardTheBudget_AndFollowTheFlag()
+    {
+        static IcarusStarlink.PakIO.Assets.GrowthCurveKey Key(float t, float v) => new(t, v, false, false, 0, 0);
+        var growth = new IcarusStarlink.PakIO.Assets.PlayerGrowth(
+            1000, 60, false,
+            new([Key(0, 0), Key(60, 6_000_000)], false, true),
+            new([Key(0, 0), Key(50, 75), Key(60, 90)], false, false),
+            null, null, []);
+        var character = MakeCharacter("Alpha", 0);
+        character["XP"] = 6_000_000L;
+        character["Talents"] = new JsonArray(new JsonObject { ["RowName"] = "Some_Talent", ["Rank"] = 93 });
+        var profile = MakeProfile(nextChrSlot: 1);
+        profile["UnlockedFlags"] = new JsonArray(0);
+        var repository = new FakeSaveRepository { Characters = [character], Profile = profile };
+        var data = Path.Combine(Path.GetTempPath(), "IcarusStarlinkTests_GameData", Guid.NewGuid().ToString("N"));
+        _tempFoldersToCleanUp.Add(data);
+        Directory.CreateDirectory(Path.Combine(data, "Talents"));
+        Directory.CreateDirectory(Path.Combine(data, "Flags"));
+        File.WriteAllText(Path.Combine(data, "Talents", "D_Talents.json"), """
+            { "Rows": [ { "Name": "Some_Talent", "TalentTree": { "RowName": "Tree_A" }, "Rewards": [ {}, {}, {} ] } ] }
+            """);
+        File.WriteAllText(Path.Combine(data, "Talents", "D_TalentTrees.json"), """{ "Rows": [ { "Name": "Tree_A", "Archetype": { "RowName": "Survival" } } ] }""");
+        File.WriteAllText(Path.Combine(data, "Talents", "D_TalentArchetypes.json"), """{ "Rows": [ { "Name": "Survival", "Model": { "RowName": "Player" } } ] }""");
+        File.WriteAllText(Path.Combine(data, "Flags", "D_AccountFlags.json"), """
+            { "Rows": [ { "Name": "GrantedTalent_Nullsector_Story", "TalentModifierUnlocks": [ { "RowName": "NullsectorStoryTalents" } ] } ] }
+            """);
+        File.WriteAllText(Path.Combine(data, "Talents", "D_PlayerTalentModifiers.json"), """
+            { "Rows": [ { "Name": "NullsectorStoryTalents", "TalentPointModifier": 3, "RequiredFlags": [ { "DataTableName": "D_AccountFlags", "RowName": "GrantedTalent_Nullsector_Story" } ] } ] }
+            """);
+        var vm = new SavesViewModel(repository, new FakeActivityLog(), new SaveGameNames(data),
+            new FakeDialogService(confirmResult: true), new FakeGameProcessChecker(false), new FakeBaseGameIconDecoder(),
+            readPlayerGrowth: () => growth);
+        try
+        {
+            await vm.WaitForPendingSlotLoadAsync();
+            await vm.WaitForPlayerGrowthAsync();
+            var alpha = Assert.Single(vm.Characters);
+            Assert.Equal((Label: "Talents", Used: 93, Available: 93), vm.BudgetOf(alpha)!.Single());
+            Assert.Null(alpha.OverBudget);
+            Assert.DoesNotContain(vm.CheckFindings, f => f.Message.StartsWith("More ranks than points", StringComparison.Ordinal));
+
+            Assert.Single(vm.AccountFlags).IsUnlocked = false;
+            Assert.Equal("Talents by 3", alpha.OverBudget);
+            vm.RunSaveCheckCommand.Execute(null);
+            var finding = Assert.Single(vm.CheckFindings, f => f.Message.Contains("Talents by 3"));
+            // It says what was counted and which reward giving talent points is off.
+            Assert.Contains("Talents points counted: 90 from level 60.", finding.Message);
+            Assert.Contains($"Rewards that give talent points are off: {vm.AccountFlags.Single().Name} (+3).", finding.Message);
+        }
+        finally
+        {
+            WeakReferenceMessenger.Default.UnregisterAll(vm);
+        }
+    }
+
+    /// <summary>
     /// A small Survival · Resources tree the way D_Talents writes it: A (3 ranks, Novice), a Reroute
     /// bend, B behind it (Apprentice, needs 4 points in the tree, line across then down); and one
     /// Workshop tree with two researches and their costs.
@@ -1547,6 +1607,63 @@ public sealed partial class SavesViewModelTests : IDisposable
             Assert.Equal(["Talent_A:3", "Talent_B:1"], talents.Select(t => $"{t!["RowName"]}:{t["Rank"]}"));
             Assert.Equal(["Credits:50"], ((JsonArray)repository.Profile["MetaResources"]!).Select(r => $"{r!["MetaRow"]}:{r["Count"]}"));
             Assert.False(vm.HasUnsavedChanges);
+        }
+        finally
+        {
+            WeakReferenceMessenger.Default.UnregisterAll(vm);
+        }
+    }
+
+    /// <summary>
+    /// Regression (Nexus/GitHub report): RequiredTalents lists every route into a talent and the game
+    /// needs any one. Trained Bowsmith lists three; with one learned the check said it was learned
+    /// "without the talent before it" and named the other two. A Reroute bend counts only when
+    /// something before it is learned.
+    /// </summary>
+    [Fact]
+    public async Task TalentWithSeveralRoutes_NeedsOnlyOne_AndAReroutePassesOnWhatsBeforeIt()
+    {
+        var data = CreateGameDataFolder();
+        Directory.CreateDirectory(Path.Combine(data, "Talents"));
+        File.WriteAllText(Path.Combine(data, "Talents", "D_TalentArchetypes.json"), """{ "Rows": [ { "Name": "Combat", "Model": { "RowName": "Player" } } ] }""");
+        File.WriteAllText(Path.Combine(data, "Talents", "D_TalentTrees.json"), """{ "Rows": [ { "Name": "Bows", "Archetype": { "RowName": "Combat" } } ] }""");
+        File.WriteAllText(Path.Combine(data, "Talents", "D_Talents.json"), """
+            { "Rows": [
+                { "Name": "Arrow_Damage", "TalentTree": { "RowName": "Bows" }, "Rewards": [ {} ] },
+                { "Name": "Quick_Draw", "TalentTree": { "RowName": "Bows" }, "Rewards": [ {} ] },
+                { "Name": "More_For_Less", "TalentTree": { "RowName": "Bows" }, "Rewards": [ {} ] },
+                { "Name": "Bowsmith", "TalentTree": { "RowName": "Bows" }, "Rewards": [ {} ],
+                  "RequiredTalents": [ { "RowName": "Arrow_Damage" }, { "RowName": "Quick_Draw" }, { "RowName": "More_For_Less" } ] },
+                { "Name": "Bend", "TalentTree": { "RowName": "Bows" }, "TalentType": "Reroute", "RequiredTalents": [ { "RowName": "Bowsmith" } ] },
+                { "Name": "Soft_Spot", "TalentTree": { "RowName": "Bows" }, "Rewards": [ {} ], "RequiredTalents": [ { "RowName": "Bend" } ] },
+                { "Name": "Bend_Empty", "TalentTree": { "RowName": "Bows" }, "TalentType": "Reroute", "RequiredTalents": [ { "RowName": "Quick_Draw" } ] },
+                { "Name": "Twice_The_Fun", "TalentTree": { "RowName": "Bows" }, "Rewards": [ {} ],
+                  "RequiredTalents": [ { "RowName": "Bend_Empty" }, { "RowName": "More_For_Less" } ] } ] }
+            """);
+        var character = MakeCharacter("Alpha", 0);
+        character["Talents"] = new JsonArray(
+            new JsonObject { ["RowName"] = "Arrow_Damage", ["Rank"] = 1 },
+            new JsonObject { ["RowName"] = "Bowsmith", ["Rank"] = 1 },
+            new JsonObject { ["RowName"] = "Soft_Spot", ["Rank"] = 1 },
+            new JsonObject { ["RowName"] = "Twice_The_Fun", ["Rank"] = 1 });
+        var repository = new FakeSaveRepository { Characters = [character], Profile = MakeProfile(nextChrSlot: 1) };
+        var vm = CreateViewModel(repository, gameNames: new SaveGameNames(data));
+        try
+        {
+            await vm.WaitForPendingSlotLoadAsync();
+
+            // Bowsmith has one of its three; Soft Spot's bend leads back to the learned Bowsmith.
+            Assert.DoesNotContain(vm.CheckFindings, f => f.Message.Contains("Bowsmith is learned without"));
+            Assert.DoesNotContain(vm.CheckFindings, f => f.Message.Contains("Soft_Spot is learned without"));
+
+            // Twice the Fun has neither route: the bend stands for Quick Draw, and one is enough to learn.
+            var finding = Assert.Single(vm.CheckFindings, f => f.Message.Contains("is learned without"));
+            Assert.Contains("without any of the talents before it (Quick_Draw or More_For_Less)", finding.Message);
+            Assert.Equal("Learn Quick_Draw too", finding.FixLabel);
+
+            finding.Fix!.Invoke();
+            Assert.Equal(1, vm.Characters.Single().Talents.Single(t => t.RowName == "Quick_Draw").Rank);
+            Assert.Equal(0, vm.Characters.Single().Talents.Single(t => t.RowName == "More_For_Less").Rank);
         }
         finally
         {

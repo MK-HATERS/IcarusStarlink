@@ -39,7 +39,8 @@ public sealed partial class SaveGameNames
 
             var isReroute = TryGet(row, defaults, "TalentType", out var type) && type.ValueKind == JsonValueKind.String && type.GetString() == "Reroute";
             var isDefault = TryGet(row, defaults, "bDefaultUnlocked", out var d) && d.ValueKind == JsonValueKind.True;
-            rules.TryAdd(name, new TalentRule(requiredFlags, [.. RowNames(row, defaults, "RequiredTalents")], granted, isReroute || isDefault));
+            rules.TryAdd(name, new TalentRule(requiredFlags, [.. RowNames(row, defaults, "RequiredTalents").Where(r => r != "None")], granted,
+                isReroute || isDefault, IsReroute: isReroute && !isDefault));
         }
 
         return rules;

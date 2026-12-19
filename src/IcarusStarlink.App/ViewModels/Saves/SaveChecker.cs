@@ -95,6 +95,34 @@ public static class SaveChecker
 
             var flags = ByRow(character.Flags);
             var learned = character.Talents.Where(t => t.Rank > 0).ToDictionary(t => t.RowName, StringComparer.OrdinalIgnoreCase);
+
+            // A talent before another is reached when it's learned or free from the start; a Reroute
+            // bend is reached when anything before it is. A row the game lacks is not reached.
+            bool Reached(string row, HashSet<string> seen)
+            {
+                if (learned.ContainsKey(row))
+                {
+                    return true;
+                }
+
+                if (rules.GetValueOrDefault(row) is not { } before)
+                {
+                    return false;
+                }
+
+                if (!before.IsReroute)
+                {
+                    return before.IsFreeToReach;
+                }
+
+                return seen.Add(row) && (before.RequiredTalents.Count == 0 || before.RequiredTalents.Any(r => Reached(r, seen)));
+            }
+
+            // The learnable talents a row stands for: a Reroute bend stands for the talents before it.
+            IEnumerable<string> BehindReroutes(string row, HashSet<string> seen) =>
+                rules.GetValueOrDefault(row) is { IsReroute: true } bend
+                    ? seen.Add(row) ? bend.RequiredTalents.SelectMany(r => BehindReroutes(r, seen)).ToList() : []
+                    : [row];
             var grantedByLearned = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var talent in learned.Values)
             {
@@ -121,18 +149,21 @@ public static class SaveChecker
                     }
                 }
 
-                var missing = rule.RequiredTalents
-                    .Where(r => !learned.ContainsKey(r) && rules.GetValueOrDefault(r) is not { IsFreeToReach: true })
-                    .ToList();
-                if (missing.Count > 0)
+                // The game needs any one of the talents before it, not all of them.
+                if (rule.RequiredTalents.Count > 0 && !rule.RequiredTalents.Any(r => Reached(r, [])))
                 {
-                    var missingNames = string.Join(", ", missing.Select(m => names.Talents.GetValueOrDefault(m)?.DisplayName ?? m));
-                    // The talents before it that this character can learn: one rank each, as the game would have had it.
-                    var learnable = character.Talents.Where(t => missing.Contains(t.RowName, StringComparer.OrdinalIgnoreCase) && t.Rank == 0).ToList();
-                    findings.Add(learnable.Count == 0
-                        ? new(SaveCheckSeverity.Note, area, $"{talent.DisplayName} is learned without the talent before it ({missingNames}). The game keeps it.")
-                        : new(SaveCheckSeverity.Note, area, $"{talent.DisplayName} is learned without the talent before it ({missingNames}). The game keeps it.",
-                            $"Learn {missingNames} too", () => learnable.ForEach(t => t.Rank = Math.Max(1, t.Rank))));
+                    var before = rule.RequiredTalents.SelectMany(r => BehindReroutes(r, [])).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                    var beforeNames = string.Join(" or ", before.Select(m => names.Talents.GetValueOrDefault(m)?.DisplayName ?? m));
+                    var message = before.Count == 1
+                        ? $"{talent.DisplayName} is learned without the talent before it ({beforeNames}). The game keeps it."
+                        : $"{talent.DisplayName} is learned without any of the talents before it ({beforeNames}). The game keeps it.";
+                    // One talent before it is enough: the first this character can learn, at one rank.
+                    var learnable = before
+                        .Select(r => character.Talents.FirstOrDefault(t => string.Equals(t.RowName, r, StringComparison.OrdinalIgnoreCase) && t.Rank == 0))
+                        .FirstOrDefault(t => t is not null);
+                    findings.Add(learnable is null
+                        ? new(SaveCheckSeverity.Note, area, message)
+                        : new(SaveCheckSeverity.Note, area, message, $"Learn {learnable.DisplayName} too", () => learnable.Rank = Math.Max(1, learnable.Rank)));
                 }
 
                 for (var rank = 0; rank < Math.Min(talent.Rank, rule.GrantedFlagsByRank.Count); rank++)
@@ -159,8 +190,15 @@ public static class SaveChecker
 
             if (page.OverBudgetOf(character) is { } over)
             {
+                // Mission talent points count only while their reward is on in the account's Unlocks,
+                // so say what was counted and which of those rewards are off.
+                var source = over.Contains("Talents", StringComparison.Ordinal) ? page.TalentPointsSource(character) : null;
+                IReadOnlyList<(string Name, int Points)> rewardsOff = source is null ? [] : page.TalentPointRewardsOff;
+                var counted = source is null ? "" : $" Talents points counted: {source}.";
+                var off = rewardsOff.Count == 0 ? ""
+                    : $" Rewards that give talent points are off: {string.Join(", ", rewardsOff.Select(r => $"{r.Name} (+{r.Points})"))}. If you finished those missions, turn them on in Unlocks.";
                 findings.Add(new(SaveCheckSeverity.Note, area,
-                    $"More ranks than points: {over}. The game keeps them, but nothing more can be bought in those trees until under (Talents tab › Change points per level)."));
+                    $"More ranks than points: {over}.{counted}{off} The game keeps them, but nothing more can be bought in those trees until under (Talents tab › Change points per level)."));
             }
 
             foreach (var flag in character.Flags.Where(f => f.IsUnlocked && f.Kind == FlagKind.Unknown))

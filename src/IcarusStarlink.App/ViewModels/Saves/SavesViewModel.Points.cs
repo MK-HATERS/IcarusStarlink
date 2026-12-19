@@ -316,6 +316,27 @@ public sealed partial class SavesViewModel
     /// <summary>Bonus talent points from the account's mission rewards that are on (D_PlayerTalentModifiers).</summary>
     private int TalentPointBonus => AccountFlags.Where(f => f.IsUnlocked).Sum(f => _gameNames.TalentPointModifiers.GetValueOrDefault(f.RowName));
 
+    /// <summary>
+    /// Where a character's Talents points come from: "90 from level 60 + 8 from mission rewards";
+    /// null when the curves couldn't be read.
+    /// </summary>
+    internal string? TalentPointsSource(SaveCharacterViewModel character)
+    {
+        if (LevelOf(character) is not { } level || _playerGrowth?.TalentPoints is not { } curve)
+        {
+            return null;
+        }
+
+        var fromLevel = (int)Math.Floor(curve.Evaluate(level));
+        var bonus = TalentPointBonus;
+        return bonus > 0 ? $"{fromLevel:N0} from level {level:N0} + {bonus:N0} from mission rewards" : $"{fromLevel:N0} from level {level:N0}";
+    }
+
+    /// <summary>Mission rewards that give talent points and are off on this account, with their points ("Nightfall", 2).</summary>
+    internal IReadOnlyList<(string Name, int Points)> TalentPointRewardsOff =>
+        [.. AccountFlags.Where(f => !f.IsUnlocked && _gameNames.TalentPointModifiers.GetValueOrDefault(f.RowName) > 0)
+            .Select(f => (f.Name, _gameNames.TalentPointModifiers[f.RowName]))];
+
     private int RanksSpent(string model) => (SelectedCharacter?.Talents ?? []).Where(t => t.Model == model).Sum(t => t.Rank);
 
     /// <summary>"Level 313 · Talents 583 used / 111 available (472 over) · Blueprints 701 used / 1,096 available · ..." for the selected character.</summary>

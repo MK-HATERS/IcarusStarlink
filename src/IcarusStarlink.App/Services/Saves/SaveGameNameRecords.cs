@@ -33,10 +33,18 @@ public sealed record AccoladeInfo(string DisplayName, string Description, string
 
 /// <param name="RequiredFlags">(table, row): D_AccountFlags, D_CharacterFlags or D_DLCPackageData.</param>
 /// <param name="GrantedFlagsByRank">The character flags each rank gives (Rewards[i].GrantedFlags).</param>
+/// <param name="RequiredTalents">
+/// The talents before it. The game needs any one of them, not all: Trained Bowsmith lists three and
+/// is learned with one (a real save).
+/// </param>
 /// <param name="IsFreeToReach">A Reroute node or unlocked from the start: counts as met when it's another talent's prerequisite.</param>
+/// <param name="IsReroute">
+/// A Reroute node (a bend in a drawn line, never learned): it counts as met only when one of its own
+/// RequiredTalents is, unless it's also unlocked from the start.
+/// </param>
 public sealed record TalentRule(
     IReadOnlyList<(string Table, string Row)> RequiredFlags, IReadOnlyList<string> RequiredTalents,
-    IReadOnlyList<IReadOnlyList<string>> GrantedFlagsByRank, bool IsFreeToReach);
+    IReadOnlyList<IReadOnlyList<string>> GrantedFlagsByRank, bool IsFreeToReach, bool IsReroute = false);
 
 /// <summary>What a flag is for, on the Saves page's Unlocks tab.</summary>
 public enum FlagKind
