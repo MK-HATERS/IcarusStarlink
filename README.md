@@ -298,6 +298,9 @@ gathered from the feature descriptions above:
   itself).
 - **Windows Credential Manager** — your Nexus API key and any FTP site passwords you save (Server
   tab) are stored here, the same OS-level store Windows itself uses, never in a plain text file.
+  On a PC where Windows refuses to store them there (Win32 error 1312: a policy that blocks saved
+  credentials, or the Credential Manager service turned off), they go to Starlink's own `Secrets`
+  folder instead, each file encrypted with Windows' DPAPI for your Windows account only.
 - **The Windows `nxm://` protocol handler** (`HKEY_CURRENT_USER` only, no admin rights needed) —
   registered so "Download with Manager" on the Nexus website opens straight into this app.
 - **Network calls this app makes**: the Nexus API (only once you've entered an API key, for
