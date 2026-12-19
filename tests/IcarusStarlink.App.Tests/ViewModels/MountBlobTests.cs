@@ -112,6 +112,45 @@ public sealed class MountBlobTests
         Assert.Equal(bytes, blob.Write());
     }
 
+    /// <summary>
+    /// Sex is the mount's own top-level int (1 Female, 2 Male). A pregnant mount's ChildDNA holds a
+    /// second "Sex" for the young: setting the mount's must leave that one alone.
+    /// </summary>
+    [Fact]
+    public void Sex_IsWritten_LeavesTheYoungsAlone_AndSettingItBackGivesTheOriginal()
+    {
+        var bytes = new MountBlobFixture.BlobBuilder()
+            .AddStr("MountName", "Buddy")
+            .AddInt("Sex", 2)
+            .AddStructArray("ChildDNA", "ChildDNASaveData", "LineageName", "Sex", ("Wild", 1))
+            .AddInt("Variation", 1)
+            .Build();
+        var blob = Read(bytes);
+        Assert.Equal(2, blob.Sex);
+
+        blob.Sex = 1;
+        var written = Read(blob.Write());
+        Assert.Equal(1, written.Sex);
+        Assert.Equal(1, written.Variation);
+        Assert.Equal(bytes.Length, written.Write().Length);
+
+        // The young's copy is still 1, and turning the mount back to 2 gives the original bytes.
+        blob.Sex = 2;
+        Assert.Equal(bytes, blob.Write());
+    }
+
+    /// <summary>A mount saved without a Sex has none to edit.</summary>
+    [Fact]
+    public void AMountWithNoSex_ReadsAsNone_AndSettingItChangesNothing()
+    {
+        var bytes = FullBlob(("Wolf_Bite", 2));
+        var blob = Read(bytes);
+        Assert.Null(blob.Sex);
+
+        blob.Sex = 1;
+        Assert.Equal(bytes, blob.Write());
+    }
+
     /// <summary>A talent is added as a copy of an existing entry: with none to copy, nothing is added.</summary>
     [Fact]
     public void AMountWithNoTalentEntries_CantBeGivenOne()

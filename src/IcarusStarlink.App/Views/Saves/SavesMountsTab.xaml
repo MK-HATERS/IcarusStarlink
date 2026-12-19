@@ -80,6 +80,12 @@
                         <ComboBox ItemsSource="{Binding VariationOptions}" SelectedItem="{Binding Variation}" Width="70" Margin="0,4,0,0"
                                   ToolTip="Which look (colours and pattern) of its species it has, counting from 0"/>
                     </StackPanel>
+                    <StackPanel Margin="0,0,16,8" Visibility="{Binding HasSex, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="Sex" Style="{StaticResource FieldLabelStyle}"/>
+                        <ComboBox ItemsSource="{Binding SexOptions}" SelectedItem="{Binding SexTitle}" Width="100" Margin="0,4,0,0"
+                                  AutomationProperties.Name="Sex"
+                                  ToolTip="Female or male. Breeding needs one of each. A young the mount is already carrying keeps its own sex."/>
+                    </StackPanel>
                 </WrapPanel>
                 <TextBlock Text="{Binding LevelNote}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4" Foreground="{DynamicResource AccentBrush}"
                            Visibility="{Binding LevelNote, Converter={StaticResource NullToVisibilityConverter}}"/>

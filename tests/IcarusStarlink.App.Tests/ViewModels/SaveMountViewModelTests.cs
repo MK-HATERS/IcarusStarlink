@@ -158,6 +158,36 @@ public class SaveMountViewModelTests
     /// the write-back check then compared the wrapped bytes with themselves and passed, and a later
     /// Save wrote bytes the save never had.
     /// </summary>
+    /// <summary>Regression: a mount's sex (Saves › Mounts) couldn't be seen or changed.</summary>
+    [Fact]
+    public void Sex_ShowsByName_ChangesTheBlob_AndSettingItBackIsClean()
+    {
+        var bytes = new MountBlobFixture.BlobBuilder().AddStr("MountName", "Rex").AddInt("Experience", 10).AddInt("Sex", 1).Build();
+        var vm = MakeWithData(1, new JsonArray([.. bytes.Select(b => (JsonNode)JsonValue.Create((int)b))]));
+
+        Assert.True(vm.HasSex);
+        Assert.Equal("Female", vm.SexTitle);
+        Assert.Equal(["Female", "Male"], vm.SexOptions);
+        Assert.False(vm.IsDirty);
+
+        vm.SexTitle = "Male";
+        Assert.Equal(2, vm.Sex);
+        Assert.Equal(2, vm.Blob!.Sex);
+        Assert.True(vm.IsDirty);
+
+        vm.SexTitle = "Female";
+        Assert.False(vm.IsDirty);
+    }
+
+    [Fact]
+    public void AMountSavedWithoutSex_HidesThePicker()
+    {
+        var vm = MakeWithBlob(1, 10);
+
+        Assert.False(vm.HasSex);
+        Assert.Null(vm.SexTitle);
+    }
+
     [Fact]
     public void BlobByteOutOfRange_IsRefused()
     {

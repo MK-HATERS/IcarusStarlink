@@ -147,6 +147,22 @@ public sealed class MountBlob
         }
     }
 
+    /// <summary>
+    /// The game's ECreatureSex: 0 Unknown, 1 Female, 2 Male. Only the mount's own top-level "Sex";
+    /// the one inside ChildDNA belongs to the young a pregnant mount carries.
+    /// </summary>
+    public int? Sex
+    {
+        get => (Tag("Sex")?.Property as IntProperty)?.Value;
+        set
+        {
+            if (Tag("Sex")?.Property is IntProperty p && value is { } v)
+            {
+                p.Value = v;
+            }
+        }
+    }
+
     private IEnumerable<IList<FPropertyTag>> Elements(string array) =>
         (Tag(array)?.Property as ArrayProperty)?.Value?.OfType<StructProperty>().Select(s => s.Value).OfType<PropertiesStruct>().Select(p => p.Properties) ?? [];
 

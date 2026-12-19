@@ -116,6 +116,7 @@ public sealed partial class SaveMountViewModel : DirtyRow
             _originalExperience = blob.Experience;
             _lineage = blob.Lineage;
             _variation = blob.Variation ?? 0;
+            _sex = blob.Sex;
         }
     }
 
@@ -191,6 +192,34 @@ public sealed partial class SaveMountViewModel : DirtyRow
         {
             blob.Variation = value;
             MarkInsideDirty();
+        }
+    }
+
+    /// <summary>The game's ECreatureSex values by name. Unknown is listed only for a mount that has it.</summary>
+    private static readonly (int Value, string Title)[] Sexes = [(0, "Unknown"), (1, "Female"), (2, "Male")];
+
+    /// <summary>The mount's saved sex (0 Unknown, 1 Female, 2 Male); null when its data has none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SexTitle), nameof(SexOptions), nameof(HasSex))]
+    private int? _sex;
+
+    public bool HasSex => Sex is not null;
+
+    public IReadOnlyList<string> SexOptions =>
+        [.. Sexes.Where(s => s.Value != 0 || Sex == 0).Select(s => s.Title).Concat(Sex is > 2 ? [SexTitle!] : [])];
+
+    /// <summary>The sex shown by name; a value the game doesn't name shows as its number.</summary>
+    public string? SexTitle
+    {
+        get => Sex is { } v ? Sexes.FirstOrDefault(s => s.Value == v).Title ?? v.ToString() : null;
+        set
+        {
+            if (Sexes.FirstOrDefault(s => s.Title == value) is { Title: not null } pick && pick.Value != Sex && Blob is { } blob)
+            {
+                blob.Sex = pick.Value;
+                Sex = pick.Value;
+                MarkInsideDirty();
+            }
         }
     }
 
