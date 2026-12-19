@@ -352,6 +352,7 @@ public sealed partial class SavesViewModel
             foreach (var currency in Currencies.Where(c => c.IsDirty))
             {
                 currency.ApplyToNode();
+                AddMissingCurrencyEntry(_profile, currency);
             }
 
             ApplyProfileEdits();

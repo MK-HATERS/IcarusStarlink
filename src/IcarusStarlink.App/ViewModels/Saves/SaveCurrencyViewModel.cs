@@ -36,6 +36,16 @@ public sealed partial class SaveCurrencyViewModel : DirtyRow
     /// <summary>Its MetaResources entry, for taking it out of the save.</summary>
     internal JsonObject Node => _node;
 
+    /// <summary>
+    /// A game currency the save has no entry for yet (a player who never earned Uranium Rods has
+    /// none). It shows as 0; its entry joins MetaResources only when a Save writes a changed count.
+    /// </summary>
+    public bool IsMissingFromSave => _node.Parent is null;
+
+    /// <summary>A row for a game currency the save has no MetaResources entry for: a detached entry with Count 0.</summary>
+    public static SaveCurrencyViewModel NotInSave(string metaRow, string label, Action onDirtyChanged) =>
+        new(new JsonObject { ["MetaRow"] = metaRow, ["Count"] = 0 }, label, onDirtyChanged) { GameTableRead = true };
+
     /// <summary>What a screen reader says for the row (the class name otherwise).</summary>
     public override string ToString() => Label;
 

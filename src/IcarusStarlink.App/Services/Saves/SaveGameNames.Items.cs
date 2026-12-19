@@ -46,7 +46,7 @@ public sealed partial class SaveGameNames
     internal static readonly IReadOnlyDictionary<string, string> CurrencyLabels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["Credits"] = "Ren", ["Exotic1"] = "Exotics", ["Exotic_Red"] = "Red Exotics", ["Biomass"] = "Biomass",
-        ["Exotic_Uranium"] = "Uranium", ["Licence"] = "Licences", ["Refund"] = "Respec Points", ["Biomass_Converter"] = "Flux",
+        ["Exotic_Uranium"] = "Uranium Rods",["Licence"] = "Licences", ["Refund"] = "Respec Points", ["Biomass_Converter"] = "Flux",
     };
 
     /// <summary>The game's currencies (D_MetaCurrency row names); empty when the table isn't extracted.</summary>

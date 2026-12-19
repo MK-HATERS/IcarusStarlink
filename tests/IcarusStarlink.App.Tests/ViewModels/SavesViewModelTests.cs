@@ -1504,7 +1504,7 @@ public sealed partial class SavesViewModelTests : IDisposable
         var vm = CreateViewModel(new FakeSaveRepository { Profile = profile });
         await vm.WaitForPendingSlotLoadAsync();
 
-        Assert.Equal(["Ren", "Exotic_stabilized (not a game currency)", "Flux"], vm.Currencies.Select(c => c.Label));
+        Assert.Equal(["Ren", "Exotic_stabilized (not a game currency)", "Flux"], vm.Currencies.Where(c => !c.IsMissingFromSave).Select(c => c.Label));
     }
 
     /// <summary>
@@ -1740,13 +1740,13 @@ public sealed partial class SavesViewModelTests : IDisposable
         try
         {
             await vm.WaitForPendingSlotLoadAsync();
-            vm.RemoveCurrencyCommand.Execute(vm.Currencies.Single(c => c.IsGameCurrency));
-            Assert.Equal(2, vm.Currencies.Count);
+            vm.RemoveCurrencyCommand.Execute(vm.Currencies.Single(c => c.MetaRow == "Credits"));
+            Assert.Equal(2, vm.Currencies.Count(c => !c.IsMissingFromSave));
 
             var finding = Assert.Single(vm.CheckFindings, f => f.Message.Contains("Exotic_stabilized"));
             finding.Fix!.Invoke();
 
-            Assert.Equal(["Ren"], vm.Currencies.Select(c => c.Label));
+            Assert.Equal(["Ren"], vm.Currencies.Where(c => !c.IsMissingFromSave).Select(c => c.Label));
             Assert.Contains("Currencies: taking out Exotic_stabilized (not a game currency)", vm.ChangeLines());
             Assert.True(vm.HasUnsavedChanges);
 
@@ -2299,7 +2299,7 @@ public sealed partial class SavesViewModelTests : IDisposable
         var vm = CreateViewModel(repository);
         await vm.WaitForPendingSlotLoadAsync();
 
-        vm.Currencies.Single().CountText = "250";
+        vm.Currencies.Single(c => c.MetaRow == "Credits").CountText = "250";
         vm.SaveChangesCommand.Execute(null);
 
         Assert.Equal(0, repository.SaveCharactersCallCount);
@@ -2387,7 +2387,7 @@ public sealed partial class SavesViewModelTests : IDisposable
         var vm = CreateViewModel(repository);
         await vm.WaitForPendingSlotLoadAsync();
 
-        vm.Currencies.Single().CountText = "250";
+        vm.Currencies.Single(c => c.MetaRow == "Credits").CountText = "250";
         vm.SaveChangesCommand.Execute(null);
 
         // The same list object with the same text, not just the same count: a rebuild that kept

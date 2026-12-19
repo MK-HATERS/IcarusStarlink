@@ -38,6 +38,28 @@ public sealed partial class SavesViewModel
                 GameTableRead = tableRead,
             });
         }
+
+        // The game adds a currency's entry only once the player first earns some, so a save can lack
+        // Uranium Rods or Flux entirely. Those show as 0 and can be set like the rest.
+        var inSave = Currencies.Select(c => c.MetaRow).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var known = SaveGameNames.CurrencyLabels.Keys.Where(k => !tableRead || gameRows.Contains(k));
+        foreach (var row in known.Concat(tableRead ? gameRows.Order(StringComparer.OrdinalIgnoreCase) : []))
+        {
+            if (inSave.Add(row))
+            {
+                var label = SaveGameNames.CurrencyLabels.GetValueOrDefault(row) ?? SaveGameNames.HumanizeMountType(row);
+                Currencies.Add(SaveCurrencyViewModel.NotInSave(row, label, NotifyDirtyChanged));
+            }
+        }
+    }
+
+    /// <summary>At save time: a changed currency the save had no entry for gets one at the end of MetaResources.</summary>
+    private static void AddMissingCurrencyEntry(JsonObject? profile, SaveCurrencyViewModel currency)
+    {
+        if (currency.IsMissingFromSave && profile?["MetaResources"] is JsonArray resources)
+        {
+            resources.Add(currency.Node);
+        }
     }
 
     /// <summary>Takes a currency the game doesn't have out of the save. A real one, or a mod's you have, can't be: set it to 0 instead.</summary>

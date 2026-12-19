@@ -133,11 +133,48 @@ public sealed partial class SavesViewModelTests
         {
             await vm.WaitForPendingSlotLoadAsync();
 
-            var currency = Assert.Single(vm.Currencies);
+            var currency = Assert.Single(vm.Currencies, c => c.MetaRow == "Exotic_New");
             Assert.True(currency.IsGameCurrency);
             Assert.False(currency.IsUnknown);
             Assert.DoesNotContain("not a game currency", currency.Label);
             Assert.DoesNotContain(vm.CheckFindings, f => f.FixLabel == "Take Exotic_New out");
+        }
+        finally
+        {
+            WeakReferenceMessenger.Default.UnregisterAll(vm);
+        }
+    }
+
+    /// <summary>
+    /// Regression: a player who never earned Uranium Rods has no entry for them in the save, and the
+    /// page showed only the entries the save had, so they couldn't be set at all.
+    /// </summary>
+    [Fact]
+    public async Task GameCurrencyTheSaveLacks_ShowsAtZero_AndIsAddedOnlyWhenSet()
+    {
+        var data = GameDataWithCurrencyTable("Credits", "Exotic_Uranium", "Biomass_Converter");
+        var profile = MakeProfile(nextChrSlot: 0);
+        profile["MetaResources"] = new JsonArray(new JsonObject { ["MetaRow"] = "Credits", ["Count"] = 10 });
+        var repository = new FakeSaveRepository { Profile = profile };
+        var vm = CreateViewModel(repository, gameNames: new SaveGameNames(data));
+        try
+        {
+            await vm.WaitForPendingSlotLoadAsync();
+
+            var uranium = Assert.Single(vm.Currencies, c => c.MetaRow == "Exotic_Uranium");
+            Assert.Equal("0", uranium.CountText);
+            Assert.True(uranium.IsMissingFromSave);
+            Assert.True(uranium.IsGameCurrency);
+            Assert.False(uranium.IsUnknown);
+            Assert.False(vm.HasUnsavedChanges);
+
+            uranium.CountText = "40";
+            vm.SaveChangesCommand.Execute(null);
+
+            Assert.Equal(["Credits:10", "Exotic_Uranium:40"],
+                ((JsonArray)repository.Profile["MetaResources"]!).Select(r => $"{r!["MetaRow"]}:{r["Count"]}"));
+            Assert.False(Assert.Single(vm.Currencies, c => c.MetaRow == "Exotic_Uranium").IsMissingFromSave);
+            Assert.True(Assert.Single(vm.Currencies, c => c.MetaRow == "Biomass_Converter").IsMissingFromSave);
         }
         finally
         {
@@ -162,7 +199,7 @@ public sealed partial class SavesViewModelTests
         {
             await vm.WaitForPendingSlotLoadAsync();
 
-            var currency = Assert.Single(vm.Currencies);
+            var currency = Assert.Single(vm.Currencies, c => c.MetaRow == "Mod_Coin");
             Assert.False(currency.IsUnknown);
             Assert.DoesNotContain(vm.CheckFindings, f => f.FixLabel == "Take Mod_Coin out");
         }
@@ -293,7 +330,7 @@ public sealed partial class SavesViewModelTests
             vm.SaveChangesCommand.Execute(null);
 
             Assert.Equal(["Credits:50"], ((JsonArray)repository.Profile["MetaResources"]!).Select(r => $"{r!["MetaRow"]}:{r["Count"]}"));
-            Assert.Equal("50", Assert.Single(vm.Currencies).CountText);
+            Assert.Equal("50", Assert.Single(vm.Currencies, c => c.MetaRow == "Credits").CountText);
         }
         finally
         {
