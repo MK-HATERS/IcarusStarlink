@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v5
 
       # global.json holds the lowest SDK to use, with rollForward latestFeature: setup-dotnet then
-      # installs the newest 10.0 SDK, the same rule a local build follows with what is installed.
+      # installs the newest 11.0 SDK, the same rule a local build follows with what is installed.
       - name: Set up .NET
         uses: actions/setup-dotnet@v5
         with:

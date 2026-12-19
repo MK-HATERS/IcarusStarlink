@@ -824,8 +824,9 @@ Versions 1.x and 2.x: see the **[Releases page](https://github.com/MK-HATERS/Ica
 
 ## Building
 
-Requires the .NET 10 SDK, 10.0.403 or newer (see `global.json`), on Windows (WPF). A release
-carries the .NET runtime of the SDK that publishes it, so publish with the newest 10.0 SDK.
+Requires the .NET 11 SDK, 11.0.100 or newer (see `global.json`), on Windows (WPF). The app itself
+targets .NET 10. A release carries the .NET 10 runtime that SDK knows of, so publish with the
+newest 11.0 SDK.
 On GitHub (CI=true) a warning fails the build; a local build only shows it.
 
 ```console
