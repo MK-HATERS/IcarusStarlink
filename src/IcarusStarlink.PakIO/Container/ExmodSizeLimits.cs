@@ -16,7 +16,9 @@ internal static class ExmodSizeLimits
 /// order: per-entry before accumulating) only need to be implemented once.
 /// </summary>
 /// <param name="maxTotalBytes">The total cap; one budget shared by several archives (a patch's bundled mods) caps them together.</param>
-internal sealed class ExmodSizeBudget(string totalDescription, long maxTotalBytes = ExmodSizeLimits.MaxTotalAssetBytes)
+/// <param name="maxEntryBytes">The cap on one entry; a reader that streams to disk instead of into memory passes a larger one.</param>
+internal sealed class ExmodSizeBudget(
+    string totalDescription, long maxTotalBytes = ExmodSizeLimits.MaxTotalAssetBytes, long maxEntryBytes = ExmodSizeLimits.MaxAssetEntryBytes)
 {
     private long _total;
 
@@ -30,11 +32,11 @@ internal sealed class ExmodSizeBudget(string totalDescription, long maxTotalByte
             throw new FormatException($"{entryDescription} declares an impossible size ({declaredLength:N0} bytes) — refusing to read it.");
         }
 
-        if (declaredLength > ExmodSizeLimits.MaxAssetEntryBytes)
+        if (declaredLength > maxEntryBytes)
         {
             throw new FormatException(
                 $"{entryDescription} is {declaredLength:N0} bytes, exceeding the " +
-                $"{ExmodSizeLimits.MaxAssetEntryBytes:N0} byte limit — refusing to read it.");
+                $"{maxEntryBytes:N0} byte limit — refusing to read it.");
         }
 
         _total += declaredLength;

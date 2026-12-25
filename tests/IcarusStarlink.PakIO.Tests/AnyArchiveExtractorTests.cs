@@ -127,14 +127,50 @@ public class AnyArchiveExtractorTests
         var destDir = CreateTempDirectory();
         try
         {
+            const long cap = 1_000_000;
             using (var archive = new System.IO.Compression.ZipArchive(File.Create(zipPath), System.IO.Compression.ZipArchiveMode.Create))
             {
                 var bigEntry = archive.CreateEntry("huge.bin", System.IO.Compression.CompressionLevel.SmallestSize);
                 using var bigStream = bigEntry.Open();
-                bigStream.Write(new byte[ExmodSizeLimits.MaxAssetEntryBytes + 1]);
+                bigStream.Write(new byte[cap + 1]);
             }
 
-            Assert.Throws<FormatException>(() => AnyArchiveExtractor.ExtractToDirectory(zipPath, destDir));
+            Assert.Throws<FormatException>(() => AnyArchiveExtractor.ExtractToDirectory(zipPath, destDir, cap));
+        }
+        finally
+        {
+            File.Delete(zipPath);
+            Directory.Delete(destDir, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Regression: a Nexus download whose .pak is over 200 MB (a helicopter mod) was refused with
+    /// "exceeding the 200,000,000 byte limit", while the same .pak dragged in on its own imported.
+    /// A file in a download may be as big as a .pak imported on its own.
+    /// </summary>
+    [Fact]
+    public void ExtractToDirectory_APakOver200MB_IsExtracted()
+    {
+        var zipPath = Path.Combine(Path.GetTempPath(), $"IcarusStarlink.Tests.{Guid.NewGuid():N}.zip");
+        var destDir = CreateTempDirectory();
+        const long size = 210_000_000;
+        try
+        {
+            using (var archive = new System.IO.Compression.ZipArchive(File.Create(zipPath), System.IO.Compression.ZipArchiveMode.Create))
+            {
+                var entry = archive.CreateEntry("ZZ_Helicopter_P.pak", System.IO.Compression.CompressionLevel.Fastest);
+                using var stream = entry.Open();
+                var chunk = new byte[1_000_000];
+                for (long written = 0; written < size; written += chunk.Length)
+                {
+                    stream.Write(chunk, 0, (int)Math.Min(chunk.Length, size - written));
+                }
+            }
+
+            AnyArchiveExtractor.ExtractToDirectory(zipPath, destDir);
+
+            Assert.Equal(size, new FileInfo(Path.Combine(destDir, "ZZ_Helicopter_P.pak")).Length);
         }
         finally
         {

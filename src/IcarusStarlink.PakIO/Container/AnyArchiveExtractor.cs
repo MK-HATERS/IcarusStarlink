@@ -15,7 +15,19 @@ namespace IcarusStarlink.PakIO.Container;
 /// </summary>
 public static class AnyArchiveExtractor
 {
-    public static void ExtractToDirectory(string archiveFilePath, string destinationDirectory)
+    /// <summary>
+    /// The most one archive, or one file in it, may unpack to: the cap a .pak imported on its own
+    /// has (UnrealPakService.MaxUnpackedBytes). Entries stream to disk, never into memory, so the
+    /// in-memory cap for one asset (ExmodSizeLimits.MaxAssetEntryBytes, 200 MB) doesn't apply:
+    /// it refused real mods whose .pak is over 200 MB when they came from Nexus as a zip.
+    /// </summary>
+    internal const long MaxExtractedBytes = Pak.UnrealPakService.MaxUnpackedBytes;
+
+    public static void ExtractToDirectory(string archiveFilePath, string destinationDirectory) =>
+        ExtractToDirectory(archiveFilePath, destinationDirectory, MaxExtractedBytes);
+
+    /// <summary>Tests pass a small cap so they needn't write gigabytes.</summary>
+    internal static void ExtractToDirectory(string archiveFilePath, string destinationDirectory, long maxBytes)
     {
         if (!ArchiveFactory.IsArchive(archiveFilePath, out var archiveType))
         {
@@ -23,7 +35,7 @@ public static class AnyArchiveExtractor
         }
 
         Directory.CreateDirectory(destinationDirectory);
-        var sizeBudget = new ExmodSizeBudget("Archive");
+        var sizeBudget = new ExmodSizeBudget("Archive", maxTotalBytes: maxBytes, maxEntryBytes: maxBytes);
 
         if (archiveType == ArchiveType.Zip)
         {
